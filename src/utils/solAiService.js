@@ -42,7 +42,19 @@ Sol — always in tune with where you are in your journey.
 
 export const startSolChat = (course, lesson, qaThreads) => {
   if (!genAI) {
-    throw new Error("VITE_GEMINI_API_KEY is not defined in .env.local");
+    console.warn("VITE_GEMINI_API_KEY não encontrada. Iniciando Sol IA em Modo de Demonstração (Mock).");
+    return {
+      sendMessage: async (message) => {
+        // Simula um delay de rede para parecer realista
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        return {
+          response: {
+            text: () => "👋 Olá! Eu sou a **Sol IA**. Em nosso ambiente de produção eu seria conectada ao motor do Google Gemini para ler o contexto desta aula e tirar suas dúvidas.\n\nComo esta plataforma é uma **Prova de Conceito (POC)** para demonstração estrutural, estou operando em *Modo Offline de segurança*. O design, roteamento e interface visual da aula que você está testando estão 100% funcionais!"
+          }
+        };
+      }
+    };
   }
 
   const model = genAI.getGenerativeModel({
