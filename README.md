@@ -39,6 +39,28 @@ A plataforma passou por um rigoroso processo de redesign de ponta a ponta. O obj
 
 ---
 
+## 📸 Galeria do Redesign
+
+Abaixo, capturas de tela demonstrando o resultado da nova identidade visual aplicada na Prova de Conceito:
+
+**Dashboard Principal (Home)**  
+![Home](./public/screenshots/Home.png)
+
+**Navegação de Trilhas e Catálogos**  
+![Aprender](./public/screenshots/Aprender.png)
+![Trilhas](./public/screenshots/Trilhas.png)
+![Guitarra](./public/screenshots/Guitarra.png)
+
+**Experiência de Sala de Aula e Chat da Sol IA**  
+![Aula](./public/screenshots/Aula.png)
+![Sol IA](./public/screenshots/Sol.png)
+
+**Professores e Modo Claro**  
+![Professores](./public/screenshots/Professores.png)
+![Curso Light Mode](./public/screenshots/Curso-light.png)
+
+---
+
 ## 🛠️ Tecnologias e Arquitetura
 
 O projeto é autossuficiente no Front-end:
