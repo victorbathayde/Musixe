@@ -1,10 +1,13 @@
-# 🎸 Musixe
+# 🎸 Musixe (Redesign POC)
 
-**Musixe** é uma plataforma moderna e premium de aprendizado musical. Muito mais que um simples catálogo de videoaulas, o Musixe foi desenhado para ser o ambiente definitivo de prática do estudante de música, unindo teoria, prática e comunidade em uma única *Single Page Application* (SPA).
+Este repositório contém uma **Prova de Conceito (POC) focada no redesign estrutural e visual** da atual plataforma Musixe. 
+O objetivo primário deste projeto foi criar um protótipo hiper-realista para elevar o padrão estético da aplicação, abandonando a abordagem de "site catálogo genérico" para propor uma experiência moderna, premium e imersiva para o estudante de música.
+
+Toda a arquitetura de navegação e a jornada visual do usuário foram reimaginadas dentro de uma *Single Page Application* (SPA) altamente interativa.
 
 ---
 
-## 🚀 Resumo da Plataforma
+## 🚀 Resumo da POC (Funcionalidades)
 
 O Musixe atende músicos de todos os níveis (iniciantes a avançados) através de:
 - **Trilhas de Aprendizado:** Cursos categorizados por instrumentos (Guitarra, Baixo, Teclado, Bateria) e áreas de estudo (Produção Musical, Luthieria, Teoria).
