@@ -361,8 +361,8 @@ button, input, select, textarea {
 }
 
 .sidebar-item:hover, .sidebar-item.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  background: var(--bg-trans-white-5);
 }
 
 .sidebar-item.active {
@@ -420,8 +420,8 @@ button, input, select, textarea {
   transition: background var(--transition-fast);
 }
 .sidebar-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
+  background: var(--bg-trans-white-5);
+  color: var(--text-primary);
 }
 
 .search-box {
@@ -498,7 +498,7 @@ button, input, select, textarea {
 }
 
 .header-profile:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-trans-white-5);
 }
 
 .profile-avatar {
