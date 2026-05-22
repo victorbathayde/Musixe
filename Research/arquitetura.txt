@@ -1,0 +1,378 @@
+# Musixe — Arquitetura de Informação (Refatorada)
+
+## Objetivo
+
+Reestruturar a arquitetura da plataforma com base em:
+
+* Navegação orientada a tarefas
+* Taxonomia multi-facetada
+* Boas práticas de usabilidade (NN/g)
+* Acessibilidade (WCAG 2.2)
+
+***
+
+# 1. Princípios Estruturais
+
+## 1.1. Direcionadores de IA
+
+* Priorizar **tarefas do usuário** sobre estrutura interna
+* Reduzir carga cognitiva (menos ambiguidade de navegação)
+* Suportar múltiplos caminhos para o mesmo conteúdo
+* Garantir navegação acessível e independente de interface visual
+
+## 1.2. Macro-domínios da navegação
+
+```txt
+Aprender | Explorar | Ferramentas | Minha Jornada
+```
+
+***
+
+# 2. Estrutura Global (Sitemap)
+
+```txt
+HOME
+
+├── Aprender
+│   ├── Continuar
+│   ├── Trilhas de aprendizado
+│   ├── Instrumentos
+│   │    └── Cursos
+│   │         └── Aulas
+│   ├── Níveis
+│   ├── Objetivos
+│   └── Progresso
+
+├── Explorar
+│   ├── Professores
+│   │    └── Perfil do professor
+│   ├── Blog
+│   │    └── Artigo
+│   ├── Em alta
+│   ├── Novos conteúdos
+│   └── Comunidade
+
+├── Ferramentas
+│   ├── Afinador
+│   ├── Metrônomo
+│   ├── Campos Harmônicos
+│   └── Criador de Acordes
+
+├── Minha Jornada
+│   ├── Progresso
+│   ├── Favoritos
+│   ├── Anotações
+│   ├── Certificados
+│   ├── Conquistas (Colcheias)
+│   ├── Indicações
+│   ├── Assinatura
+│   └── Configurações
+
+└── Institucional
+    ├── Sobre
+    ├── FAQ
+    ├── Contato
+    ├── Política de Privacidade
+    └── Termos e Condições
+```
+
+***
+
+# 3. Domínio: Aprender (Core Product)
+
+## 3.1. Estrutura interna
+
+```txt
+Aprender
+
+├── Continuar de onde parei
+├── Trilhas de aprendizado
+│   ├── Iniciante
+│   ├── Intermediário
+│   └── Avançado
+│
+├── Cursos por Instrumento
+│   └── [Instrumento]
+│        ├── Trilhas
+│        ├── Cursos
+│        └── Técnicas
+│
+├── Cursos por Nível
+├── Cursos por Objetivo
+└── Meu Progresso
+```
+
+## 3.2. Modelo hierárquico de conteúdo
+
+```txt
+Instrumento
+ ├── Trilha (progressão)
+ │    ├── Curso
+ │    │    └── Aula
+ │    └── Curso
+ │
+ ├── Cursos isolados
+ └── Técnicas / Objetivos
+```
+
+***
+
+# 4. Taxonomia (Multi-Facetada)
+
+## 4.1. Facetas principais
+
+```txt
+1. Instrumento
+2. Nível
+3. Objetivo
+4. Técnica
+5. Formato
+```
+
+## 4.2. Exemplo de combinação
+
+```txt
+Guitarra + Iniciante + Improvisação + Blues + Aula curta
+```
+
+## 4.3. Benefícios
+
+* Navegação flexível
+* Escalabilidade de conteúdo
+* Redução de dependência de hierarquia fixa
+
+***
+
+# 5. Domínio: Explorar (Descoberta)
+
+## 5.1. Estrutura
+
+```txt
+Explorar
+
+├── Professores
+│   └── Perfil
+│        ├── Bio
+│        ├── Cursos
+│        └── Conteúdos associados
+│
+├── Blog
+│   ├── Lista
+│   └── Artigo
+│
+├── Em alta
+├── Novos conteúdos
+└── Comunidade
+```
+
+## 5.2. Objetivo
+
+* Suportar descoberta
+* Criar engajamento
+* Aumentar retenção
+
+***
+
+# 6. Domínio: Ferramentas (Utilitários)
+
+## 6.1. Estrutura
+
+```txt
+Ferramentas
+
+├── Afinador
+├── Metrônomo
+├── Campos Harmônicos
+└── Criador de Acordes
+```
+
+## 6.2. Regra de integração
+
+Ferramentas devem ser:
+
+* Acessíveis via menu
+* Contextualizadas dentro das aulas
+
+***
+
+# 7. Domínio: Minha Jornada (Área Logada)
+
+## 7.1. Estrutura
+
+```txt
+Minha Jornada
+
+├── Progresso
+├── Favoritos
+├── Anotações
+├── Certificados
+├── Conquistas (Colcheias)
+├── Indicações
+├── Assinatura
+└── Configurações
+```
+
+## 7.2. Modelo mental
+
+Substitui:
+
+```txt
+"Minha Conta" → "Minha Jornada"
+```
+
+Foco:
+
+* evolução
+* progresso
+* aprendizado contínuo
+
+***
+
+# 8. Navegação e Acessibilidade
+
+## 8.1. Navegação redundante (multi-path)
+
+Usuário pode acessar conteúdo por:
+
+```txt
+- Instrumento
+- Nível
+- Objetivo
+- Professor
+- Busca (futura)
+- Trilhas
+```
+
+***
+
+## 8.2. Estrutura semântica
+
+Requisitos:
+
+```txt
+- Uso de <nav>, <main>, <section>
+- Hierarquia de headings (H1 → H2 → H3)
+- Listas reais (UL/OL)
+- Labels claros
+```
+
+***
+
+## 8.3. Navegação por teclado
+
+```txt
+- Todos os elementos interativos focáveis
+- Ordem de tab lógica
+- Alternativa a carrosséis
+```
+
+***
+
+## 8.4. Independência visual
+
+Evitar:
+
+```txt
+- Uso de cor como único indicador
+- UI dependente de hover/scroll horizontal
+```
+
+Garantir:
+
+```txt
+- Texto + ícones
+- Labels explícitos
+```
+
+***
+
+## 8.5. Feedback e status
+
+```txt
+- Progresso (%) por curso
+- "Aula concluída"
+- Breadcrumb de navegação
+- Estado persistente
+```
+
+***
+
+# 9. Estrutura de Aula (Refatorada)
+
+```txt
+Aula
+
+├── Player de vídeo
+├── Status (concluído / em progresso)
+├── Materiais complementares
+├── Assuntos abordados
+├── Perguntas e respostas
+├── Anotações do usuário
+└── Lista de aulas (curso)
+```
+
+***
+
+# 10. Relações entre entidades
+
+```txt
+Usuário
+ ├── Progresso
+ ├── Favoritos
+ ├── Anotações
+ ├── Certificados
+ └── Conquistas
+
+Curso
+ ├── Pertence à Trilhas
+ ├── Pertence a Instrumento
+ ├── Associado a Professor
+ └── Contém Aulas
+
+Aula
+ ├── Tem Materiais
+ ├── Tem Dúvidas
+ └── Pode ser Favoritada
+
+Ferramenta
+ ├── Independente
+ └── Contextual nas Aulas
+```
+
+***
+
+# 11. Benefícios da nova arquitetura
+
+## UX
+
+* Navegação mais clara
+* Redução de ambiguidade
+* Melhor onboarding
+
+## IA / Taxonomia
+
+* Estrutura escalável
+* Facetas combináveis
+* Melhor findability
+
+## Acessibilidade
+
+* Navegação multi-path
+* Melhor semântica
+* Compatibilidade com leitores de tela
+
+***
+
+# 12. Princípio central da refatoração
+
+```txt
+ANTES:
+Arquitetura baseada no conteúdo
+
+DEPOIS:
+Arquitetura baseada nas tarefas e na jornada do usuário
+```
+
+***
+
+Se quiser evoluir isso para **estrutura técnica (JSON/IA schema)** ou **componentização (Design System/Vue)**, eu posso te entregar na sequência pronto pra implementação.
