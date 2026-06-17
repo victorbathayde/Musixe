@@ -53,7 +53,7 @@ export const mockCourses = [
     technique: "blues",
     format: "aula_curta",
     duration: "4h 30m",
-    thumbnail: "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&q=80&w=600&h=400",
+    thumbnail: "/images/courses/guitar_blues.png",
     rating: 4.9,
     materials: [
       { name: "Ebook - Escala Pentatônica Prática.pdf", size: "4.2 MB", type: "pdf" },
@@ -117,7 +117,7 @@ export const mockCourses = [
     technique: "bossa-nova",
     format: "aula_longa",
     duration: "6h 15m",
-    thumbnail: "https://images.unsplash.com/photo-1552422535-c45813c61732?auto=format&fit=crop&q=80&w=600&h=400",
+    thumbnail: "/images/courses/bossa_nova.png",
     rating: 4.8,
     materials: [
       { name: "Guia de Acordes com Extensões.pdf", size: "5.8 MB", type: "pdf" }
@@ -156,7 +156,7 @@ export const mockCourses = [
     technique: "belting",
     format: "aula_curta",
     duration: "5h 00m",
-    thumbnail: "https://images.unsplash.com/photo-1516280440614-37939bbacd6a?auto=format&fit=crop&q=80&w=600&h=400",
+    thumbnail: "/images/courses/vocal_technique.png",
     rating: 5.0,
     materials: [
       { name: "Audio Pack - Aquecimento Vocal.zip", size: "15.0 MB", type: "zip" }
@@ -185,7 +185,7 @@ export const mockBlogPosts = [
     date: "20 Mai 2026",
     tags: ["Acordeon"],
     themeColor: "var(--accent-indigo)",
-    thumbnail: "https://images.unsplash.com/photo-1589133649537-88ab4d673f8b?auto=format&fit=crop&q=80&w=1200&h=600",
+    thumbnail: "/images/blog/acordeon.png",
     isFeatured: true
   },
   {
@@ -218,7 +218,7 @@ export const mockBlogPosts = [
     date: "14 Mai 2026",
     tags: ["contrabaixo", "técnica"],
     themeColor: "#f97316",
-    thumbnail: "https://images.unsplash.com/photo-1550291652-6cb90046de1b?auto=format&fit=crop&q=80&w=600&h=400",
+    thumbnail: "/images/blog/slap_bass.png",
     section: "ultimos"
   },
   {
@@ -229,7 +229,7 @@ export const mockBlogPosts = [
     date: "11 Mai 2026",
     tags: ["teoria", "reggae"],
     themeColor: "#eab308",
-    thumbnail: "https://images.unsplash.com/photo-1525926477800-7a3dbcfaf8bc?auto=format&fit=crop&q=80&w=600&h=400",
+    thumbnail: "/images/blog/reggae.png",
     section: "acessados"
   },
   {
