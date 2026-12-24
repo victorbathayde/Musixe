@@ -1,7 +1,10 @@
-import React from "react";
-import { MessageSquare, Users, Award, Shield } from "lucide-react";
+import { useContext } from "react";
+import { Users, Award, Shield } from "lucide-react";
+import { AppContext } from "../../context/AppContext";
 
 export const Comunidade = () => {
+  const { notify } = useContext(AppContext);
+
   return (
     <div style={{ animation: "fadeIn 0.3s forwards" }}>
       <div style={{ marginBottom: "2.5rem" }}>
@@ -11,7 +14,7 @@ export const Comunidade = () => {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "2rem" }}>
+      <div className="split-grid" style={{ "--cols": "1.5fr 1fr" }}>
         {/* Main invitation column */}
         <div className="glass-panel" style={{ padding: "2.5rem", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center" }}>
           <div style={{ 
@@ -38,7 +41,7 @@ export const Comunidade = () => {
             rel="noopener noreferrer" 
             className="btn btn-primary"
             style={{ padding: "0.8rem 2rem", textDecoration: "none" }}
-            onClick={(e) => { e.preventDefault(); alert("Abrindo convite do Discord!"); }}
+            onClick={(e) => { e.preventDefault(); notify("Demonstração: o servidor do Discord ainda não existe."); }}
           >
             Entrar no Discord Oficial
           </a>

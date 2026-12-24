@@ -24,7 +24,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse }) => {
     : (theme === "light" ? "/logo_lightmode.png" : "/logo_darkmode.png");
 
   const handleNavClick = (e) => {
-    if (window.innerWidth < 768 && e.target.closest("a")) {
+    if (window.innerWidth <= 768 && e.target.closest("a")) {
       toggleCollapse();
     }
   };

@@ -13,7 +13,7 @@ export const Sobre = () => {
 
       {/* Philosophy */}
       <div className="glass-panel" style={{ padding: "2rem", marginBottom: "2rem", lineHeight: "1.7", color: "var(--text-secondary)" }}>
-        <h2 style={{ fontSize: "1.4rem", color: "#fff", marginBottom: "1rem" }}>Nossa Filosofia de Ensino</h2>
+        <h2 style={{ fontSize: "1.4rem", color: "var(--text-primary)", marginBottom: "1rem" }}>Nossa Filosofia de Ensino</h2>
         <p style={{ marginBottom: "1rem" }}>
           Acreditamos que a música deve ser acessível, divertida e focada na prática imediata. Esqueça métodos tediosos baseados unicamente em leitura teórica por meses antes de tocar seu primeiro acorde.
         </p>

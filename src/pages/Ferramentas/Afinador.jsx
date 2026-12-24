@@ -1,7 +1,18 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Mic, MicOff, RefreshCw, Volume2, ArrowLeft } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Mic, MicOff, Volume2, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { startMicInput, stopMicInput, detectPitch, playNote } from "../../utils/audioEngine";
+
+// Notes dictionary for chromatic mapping
+const noteStrings = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+const getNoteFromFrequency = (freq) => {
+  const noteNum = 12 * (Math.log(freq / 440) / Math.log(2));
+  const roundedNoteNum = Math.round(noteNum) + 69;
+  const noteName = noteStrings[roundedNoteNum % 12];
+  const centsDev = Math.round((noteNum - Math.round(noteNum)) * 100);
+  return { noteName, centsDev };
+};
 
 export const Afinador = () => {
   const navigate = useNavigate();
@@ -15,6 +26,7 @@ export const Afinador = () => {
   const requestRef = useRef(null);
   const analyserRef = useRef(null);
   const dataArrayRef = useRef(null);
+  const lastReadingRef = useRef(0);
 
   // Standard Guitar Tuning references: E2, A2, D3, G3, B3, E4
   const standardStrings = [
@@ -26,45 +38,6 @@ export const Afinador = () => {
     { note: "E2", freq: 82.41, label: "6ª Corda (Mizão)" }
   ];
 
-  // Notes dictionary for chromatic mapping
-  const noteStrings = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-
-  const getNoteFromFrequency = (freq) => {
-    const noteNum = 12 * (Math.log(freq / 440) / Math.log(2));
-    const roundedNoteNum = Math.round(noteNum) + 69;
-    const noteName = noteStrings[roundedNoteNum % 12];
-    const centsDev = Math.round((noteNum - Math.round(noteNum)) * 100);
-    return { noteName, centsDev };
-  };
-
-  const updatePitch = () => {
-    if (!analyserRef.current) return;
-
-    const bufferLength = analyserRef.current.fftSize;
-    if (!dataArrayRef.current) {
-      dataArrayRef.current = new Float32Array(bufferLength);
-    }
-
-    analyserRef.current.getFloatTimeDomainData(dataArrayRef.current);
-    
-    // Call autocorrelation pitch detector
-    const sampleRate = 44100; // standard Web Audio samplerate
-    const pitchFreq = detectPitch(dataArrayRef.current, sampleRate);
-
-    if (pitchFreq !== -1 && pitchFreq > 50 && pitchFreq < 1000) {
-      setFrequency(Math.round(pitchFreq * 100) / 100);
-      const { noteName, centsDev } = getNoteFromFrequency(pitchFreq);
-      setNoteName(noteName);
-      setCents(centsDev);
-
-      // In tune if within -5 to 5 cents
-      const isOk = Math.abs(centsDev) <= 5;
-      setInTune(isOk);
-    }
-
-    requestRef.current = requestAnimationFrame(updatePitch);
-  };
-
   const handleToggleMic = async () => {
     if (isListening) {
       // Stop
@@ -74,6 +47,7 @@ export const Afinador = () => {
       try {
         setErrorMsg("");
         const analyser = await startMicInput();
+        if (!analyser) return;
         analyserRef.current = analyser;
         setIsListening(true);
       } catch (err) {
@@ -98,14 +72,42 @@ export const Afinador = () => {
 
   // Kick off frame loop when isListening becomes true
   useEffect(() => {
-    if (isListening) {
+    if (!isListening) return;
+
+    const updatePitch = () => {
+      if (!analyserRef.current) return;
       requestRef.current = requestAnimationFrame(updatePitch);
-    }
-    return () => {
-      if (requestRef.current) {
-        cancelAnimationFrame(requestRef.current);
+
+      // About 15 readings per second is enough for the needle and light on phones
+      const now = performance.now();
+      if (now - lastReadingRef.current < 66) return;
+      lastReadingRef.current = now;
+
+      const bufferLength = analyserRef.current.fftSize;
+      if (!dataArrayRef.current) {
+        dataArrayRef.current = new Float32Array(bufferLength);
+      }
+
+      analyserRef.current.getFloatTimeDomainData(dataArrayRef.current);
+    
+      // Call autocorrelation pitch detector
+      const sampleRate = analyserRef.current.context.sampleRate;
+      const pitchFreq = detectPitch(dataArrayRef.current, sampleRate);
+
+      if (pitchFreq !== -1 && pitchFreq > 50 && pitchFreq < 1000) {
+        setFrequency(Math.round(pitchFreq * 100) / 100);
+        const { noteName, centsDev } = getNoteFromFrequency(pitchFreq);
+        setNoteName(noteName);
+        setCents(centsDev);
+
+        // In tune if within -5 to 5 cents
+        const isOk = Math.abs(centsDev) <= 5;
+        setInTune(isOk);
       }
     };
+
+    requestRef.current = requestAnimationFrame(updatePitch);
+    return () => cancelAnimationFrame(requestRef.current);
   }, [isListening]);
 
   // Clean up on page exit

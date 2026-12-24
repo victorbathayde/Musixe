@@ -9,11 +9,11 @@ export const Privacidade = () => {
         <p>
           Na Musixe, a privacidade dos nossos usuários é de extrema importância. Este documento descreve as informações pessoais que coletamos e como as utilizamos.
         </p>
-        <h3 style={{ color: "#fff", marginTop: "1rem" }}>1. Coleta de Informações</h3>
+        <h3 style={{ color: "var(--text-primary)", marginTop: "1rem" }}>1. Coleta de Informações</h3>
         <p>
           Coletamos informações básicas como seu nome, e-mail e preferências de estudo para personalizar o conteúdo da plataforma e registrar seu progresso nos cursos e ranking semanal.
         </p>
-        <h3 style={{ color: "#fff", marginTop: "1rem" }}>2. Uso de Dados de Microfone</h3>
+        <h3 style={{ color: "var(--text-primary)", marginTop: "1rem" }}>2. Uso de Dados de Microfone</h3>
         <p>
           Nossa ferramenta de <strong>Afinador</strong> solicita acesso ao microfone do seu dispositivo. Esses dados de áudio são analisados localmente em tempo real no seu navegador usando a Web Audio API para detectar a frequência fundamental das notas e não são enviados para nenhum servidor ou armazenados externamente.
         </p>

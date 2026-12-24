@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Filter, Guitar, Music, Award } from "lucide-react";
+import { Filter } from "lucide-react";
 import { mockCourses } from "../../data/mockData";
+import { matchesSearch } from "../../utils/search";
 
 export const InstrumentoDetalhe = () => {
   const { instrumento } = useParams();
@@ -20,8 +21,11 @@ export const InstrumentoDetalhe = () => {
     const matchInstrument = course.instrument.toLowerCase() === instrumento.toLowerCase();
     const matchLevel = selectedLevel === "todos" || course.level.toLowerCase() === selectedLevel.toLowerCase();
     const matchObjective = selectedObjective === "todos" || course.objective.toLowerCase() === selectedObjective.toLowerCase();
-    const matchSearch = course.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                        course.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = matchesSearch(searchQuery, [
+      course.title,
+      course.description,
+      ...course.lessons.flatMap(l => [l.title, ...l.assuntos])
+    ]);
     return matchInstrument && matchLevel && matchObjective && matchSearch;
   });
 
@@ -142,21 +146,23 @@ export const InstrumentoDetalhe = () => {
         <h3 style={{ fontSize: "1.1rem", marginBottom: "0.75rem", color: "var(--text-secondary)" }}>Técnicas em Foco</h3>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "2rem" }}>
           {techniques.map((tech, idx) => (
-            <span 
+            <button 
               key={idx} 
+              type="button"
+              aria-pressed={searchQuery === tech}
               style={{ 
                 padding: "0.4rem 0.8rem", 
                 borderRadius: "20px", 
                 background: "rgba(255,255,255,0.02)", 
-                border: "1px solid var(--border-color)",
+                border: `1px solid ${searchQuery === tech ? "var(--accent-indigo)" : "var(--border-color)"}`,
                 fontSize: "0.8rem",
                 fontWeight: "500",
                 cursor: "pointer"
               }}
-              onClick={() => alert(`Filtrando pela técnica: ${tech}`)}
+              onClick={() => setSearchQuery(searchQuery === tech ? "" : tech)}
             >
               #{tech}
-            </span>
+            </button>
           ))}
         </div>
       </div>

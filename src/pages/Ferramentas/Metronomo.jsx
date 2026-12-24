@@ -1,16 +1,13 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
-import { Play, Pause, ArrowLeft, Plus, Minus, Trash, Sliders, Music } from "lucide-react";
+import { Play, Pause, ArrowLeft, Plus, Minus, Trash } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
-import { 
-  startMetronome, 
-  stopMetronome, 
-  updateMetronomeBpm,
-  startSequencer,
-  stopSequencer,
-  updateSequencerBpm,
+import {
+  subscribeToBeats,
+  subscribeToSteps,
   updateSequencerGrid
 } from "../../utils/audioEngine";
+import { createTapTempo } from "../../utils/tapTempo";
 
 export const Metronomo = () => {
   const navigate = useNavigate();
@@ -18,13 +15,17 @@ export const Metronomo = () => {
     activeMetronomeBpm,
     setActiveMetronomeBpm,
     isMetronomePlaying,
-    setIsMetronomePlaying
+    setIsMetronomePlaying,
+    rhythmMode: mode,
+    setRhythmMode: setMode
   } = useContext(AppContext);
 
-  const [activeBeat, setActiveBeat] = useState(-1);
-  const [activeStep, setActiveStep] = useState(-1);
-  const [mode, setMode] = useState("classical"); // "classical" or "sequencer"
-  const tapTimes = useRef([]);
+  const [lastBeat, setLastBeat] = useState(-1);
+  const [lastStep, setLastStep] = useState(-1);
+  const activeBeat = isMetronomePlaying ? lastBeat : -1;
+  const activeStep = isMetronomePlaying ? lastStep : -1;
+  const [tapTempo] = useState(createTapTempo);
+  const modeRef = useRef(mode);
 
   // Sequencer Grid State
   const emptyGrid = () => ({
@@ -81,44 +82,23 @@ export const Metronomo = () => {
     });
   };
 
-  const handleStep = (stepNumber) => {
-    setActiveStep(stepNumber);
-  };
+  // The AudioToolbar owns playback; this page only follows it
+  useEffect(() => subscribeToBeats(setLastBeat), []);
+  useEffect(() => subscribeToSteps(setLastStep), []);
 
-  const handleBeat = (beatNumber) => {
-    setActiveBeat(beatNumber);
-  };
-
-  // Sync classical metronome vs sequencer audio state
   useEffect(() => {
-    if (isMetronomePlaying) {
-      if (mode === "classical") {
-        stopSequencer();
-        setActiveStep(-1);
-        startMetronome(activeMetronomeBpm, handleBeat);
-      } else {
-        stopMetronome();
-        setActiveBeat(-1);
-        startSequencer(activeMetronomeBpm, grid, handleStep);
-      }
-    } else {
-      stopMetronome();
-      stopSequencer();
-      setActiveBeat(-1);
-      setActiveStep(-1);
-    }
+    modeRef.current = mode;
+  }, [mode]);
 
+  // The drum grid only exists on this page, so leaving it ends the sequencer
+  useEffect(() => {
     return () => {
-      stopMetronome();
-      stopSequencer();
+      if (modeRef.current === "sequencer") {
+        setIsMetronomePlaying(false);
+        setMode("classical");
+      }
     };
-  }, [isMetronomePlaying, mode]);
-
-  // Sync BPM changes while playing
-  useEffect(() => {
-    updateMetronomeBpm(activeMetronomeBpm);
-    updateSequencerBpm(activeMetronomeBpm);
-  }, [activeMetronomeBpm]);
+  }, [setIsMetronomePlaying, setMode]);
 
   // Sync grid edits while running
   useEffect(() => {
@@ -141,21 +121,8 @@ export const Metronomo = () => {
   };
 
   const handleTapTempo = () => {
-    const now = performance.now();
-    tapTimes.current.push(now);
-    if (tapTimes.current.length > 4) {
-      tapTimes.current.shift();
-    }
-    if (tapTimes.current.length > 1) {
-      const intervals = [];
-      for (let i = 1; i < tapTimes.current.length; i++) {
-        intervals.push(tapTimes.current[i] - tapTimes.current[i - 1]);
-      }
-      const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-      let calculatedBpm = Math.round(60000 / avgInterval);
-      calculatedBpm = Math.max(40, Math.min(240, calculatedBpm));
-      setActiveMetronomeBpm(calculatedBpm);
-    }
+    const bpm = tapTempo();
+    if (bpm) setActiveMetronomeBpm(bpm);
   };
 
   const toggleGridCell = (instrument, stepIndex) => {
@@ -324,8 +291,9 @@ export const Metronomo = () => {
               </span>
               <input 
                 type="range"
-                min="60"
-                max="180"
+                min="40"
+                max="240"
+                aria-label="Ajustar batidas por minuto"
                 value={activeMetronomeBpm}
                 onChange={handleBpmChange}
                 style={{ width: "120px", accentColor: "var(--accent-indigo)" }}

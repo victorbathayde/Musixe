@@ -1,48 +1,66 @@
-import React, { useContext, useEffect, useState, useRef } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Play, Pause, Compass, Sliders, Music, HelpCircle } from "lucide-react";
+import { Play, Pause, Sliders, Music, HelpCircle } from "lucide-react";
 import { AppContext } from "../context/AppContext";
-import { startMetronome, stopMetronome, updateMetronomeBpm } from "../utils/audioEngine";
+import {
+  startMetronome,
+  stopMetronome,
+  updateMetronomeBpm,
+  startSequencer,
+  stopSequencer,
+  updateSequencerBpm,
+  subscribeToBeats
+} from "../utils/audioEngine";
+import { createTapTempo } from "../utils/tapTempo";
 
 export const AudioToolbar = () => {
   const {
     activeMetronomeBpm,
     setActiveMetronomeBpm,
     isMetronomePlaying,
-    setIsMetronomePlaying
+    setIsMetronomePlaying,
+    rhythmMode
   } = useContext(AppContext);
 
   const [activeBeat, setActiveBeat] = useState(-1);
   const navigate = useNavigate();
-  const tapTimes = useRef([]);
+  const [tapTempo] = useState(createTapTempo);
 
-  // Handle Beat Trigger
-  const handleBeat = (beatNumber) => {
-    setActiveBeat(beatNumber);
-    // Reset flash shortly after
-    setTimeout(() => {
-      setActiveBeat(-1);
-    }, 100);
-  };
-
-  // Sync metronome playback state
+  // Sync BPM (declared before playback so the engine starts at the right tempo)
   useEffect(() => {
-    if (isMetronomePlaying) {
-      startMetronome(activeMetronomeBpm, handleBeat);
+    updateMetronomeBpm(activeMetronomeBpm);
+    updateSequencerBpm(activeMetronomeBpm);
+  }, [activeMetronomeBpm]);
+
+  // This component is always mounted, so it is the only one that starts and stops audio
+  useEffect(() => {
+    if (!isMetronomePlaying) return;
+
+    if (rhythmMode === "sequencer") {
+      startSequencer();
     } else {
-      stopMetronome();
-      setActiveBeat(-1);
+      startMetronome();
     }
 
     return () => {
       stopMetronome();
+      stopSequencer();
     };
-  }, [isMetronomePlaying]);
+  }, [isMetronomePlaying, rhythmMode]);
 
-  // Sync BPM changes while playing
+  // Flash on each beat
   useEffect(() => {
-    updateMetronomeBpm(activeMetronomeBpm);
-  }, [activeMetronomeBpm]);
+    let flashTimer;
+    const unsubscribe = subscribeToBeats((beat) => {
+      setActiveBeat(beat);
+      clearTimeout(flashTimer);
+      flashTimer = setTimeout(() => setActiveBeat(-1), 100);
+    });
+    return () => {
+      clearTimeout(flashTimer);
+      unsubscribe();
+    };
+  }, []);
 
   const togglePlayback = () => {
     setIsMetronomePlaying(!isMetronomePlaying);
@@ -52,28 +70,9 @@ export const AudioToolbar = () => {
     setActiveMetronomeBpm(parseInt(e.target.value, 10));
   };
 
-  // Tap Tempo Algorithm
   const handleTapTempo = () => {
-    const now = performance.now();
-    tapTimes.current.push(now);
-
-    // Keep only last 4 taps
-    if (tapTimes.current.length > 4) {
-      tapTimes.current.shift();
-    }
-
-    if (tapTimes.current.length > 1) {
-      const intervals = [];
-      for (let i = 1; i < tapTimes.current.length; i++) {
-        intervals.push(tapTimes.current[i] - tapTimes.current[i - 1]);
-      }
-      const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-      let calculatedBpm = Math.round(60000 / avgInterval);
-
-      // Clamp BPM to reasonable limits
-      calculatedBpm = Math.max(40, Math.min(240, calculatedBpm));
-      setActiveMetronomeBpm(calculatedBpm);
-    }
+    const bpm = tapTempo();
+    if (bpm) setActiveMetronomeBpm(bpm);
   };
 
   return (
@@ -103,7 +102,7 @@ export const AudioToolbar = () => {
         <div className="metronome-control">
           {/* Visual Flash */}
           <div
-            className={`metronome-visual-flash ${activeBeat >= 0 ? "active" : ""}`}
+            className={`metronome-visual-flash ${isMetronomePlaying && activeBeat >= 0 ? "active" : ""}`}
             title="Pulso do metrônomo"
           />
 
@@ -147,10 +146,13 @@ export const AudioToolbar = () => {
 
       {/* Right side: Platform help indicator */}
       <div className="toolbar-right">
-        <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+        <button
+          onClick={() => navigate("/institucional/faq")}
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: "0.75rem", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "0.25rem" }}
+        >
           <HelpCircle size={12} />
-          Precisa de ajuda? Pressione FAQ
-        </span>
+          Precisa de ajuda? Veja o FAQ
+        </button>
       </div>
     </div>
   );

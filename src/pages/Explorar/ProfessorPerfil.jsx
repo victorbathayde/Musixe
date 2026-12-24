@@ -1,6 +1,5 @@
-import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Star, Users, MessageSquare } from "lucide-react";
+import { ArrowLeft, Star, Users } from "lucide-react";
 import { mockTeachers, mockCourses } from "../../data/mockData";
 
 export const ProfessorPerfil = () => {
@@ -40,7 +39,7 @@ export const ProfessorPerfil = () => {
       </button>
 
       {/* Profile Header */}
-      <div className="glass-panel" style={{ padding: "2.5rem", display: "flex", gap: "2.5rem", alignItems: "center", marginBottom: "2.5rem" }}>
+      <div className="glass-panel profile-header">
         <img 
           src={teacher.avatar} 
           alt={teacher.name} 
@@ -66,7 +65,7 @@ export const ProfessorPerfil = () => {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "2rem" }}>
+      <div className="split-grid" style={{ "--cols": "1.5fr 1fr" }}>
         {/* Bio info */}
         <div>
           <h2 style={{ fontSize: "1.4rem", marginBottom: "1rem" }}>Sobre o Professor</h2>

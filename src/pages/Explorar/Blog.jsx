@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Calendar, User, Star } from "lucide-react";
+import { Search, Calendar, Star } from "lucide-react";
 import { mockBlogPosts } from "../../data/mockData";
+import { matchesSearch } from "../../utils/search";
 
 export const Blog = () => {
   const navigate = useNavigate();
@@ -9,6 +10,8 @@ export const Blog = () => {
 
   const featuredPost = mockBlogPosts.find(post => post.isFeatured);
   const ultimosPosts = mockBlogPosts.filter(post => post.section === "ultimos");
+  const isSearching = search.trim() !== "";
+  const foundPosts = mockBlogPosts.filter(post => matchesSearch(search, [post.title, post.summary, ...post.tags]));
   const acessadosPosts = mockBlogPosts.filter(post => post.section === "acessados");
 
   return (
@@ -38,6 +41,7 @@ export const Blog = () => {
           <input 
             type="text" 
             placeholder="Pesquise por um assunto aqui" 
+            aria-label="Pesquisar no blog"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ 
@@ -46,11 +50,13 @@ export const Blog = () => {
               outline: "none", 
               padding: "0.75rem 1rem", 
               flex: 1, 
+              minWidth: 0,
               color: "var(--text-primary)",
               fontSize: "1rem"
             }}
           />
-          <button style={{ 
+          <button type="button" onClick={() => setSearch("")} disabled={!isSearching} style={{ 
+            opacity: isSearching ? 1 : 0.5,
             background: "#eab308",
             color: "#000", 
             border: "none", 
@@ -60,19 +66,29 @@ export const Blog = () => {
             cursor: "pointer",
             transition: "all 0.2s"
           }}>
-            Filtrar
+            Limpar
           </button>
         </div>
       </div>
 
+      {isSearching ? (
+        <div style={{ marginBottom: "2rem" }}>
+          <h3 style={{ fontSize: "1.3rem", marginBottom: "1.5rem", fontWeight: "600" }}>
+            {foundPosts.length > 0 ? `Resultados (${foundPosts.length})` : "Nenhum artigo encontrado"}
+          </h3>
+          <div className="blog-grid">
+            {foundPosts.map(post => <BlogCard key={post.id} post={post} navigate={navigate} />)}
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Hero Banner (Featured) */}
       {featuredPost && (
         <div 
-          className="glass-panel" 
+          className="glass-panel blog-hero" 
           onClick={() => navigate(`/explorar/blog/${featuredPost.id}`)}
           style={{ 
             position: "relative",
-            height: "400px", 
             borderRadius: "16px",
             overflow: "hidden",
             marginBottom: "4rem",
@@ -80,7 +96,6 @@ export const Blog = () => {
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
-            padding: "3rem"
           }}
         >
           {/* Background Image with Overlay */}
@@ -107,7 +122,7 @@ export const Blog = () => {
             <div style={{ color: "rgba(255,255,255,0.7)", marginBottom: "0.5rem", fontSize: "0.85rem", letterSpacing: "1px" }}>
               {featuredPost.tags[0]}
             </div>
-            <h2 style={{ fontSize: "2.5rem", color: "#fff", marginBottom: "1.5rem", lineHeight: 1.2 }}>
+            <h2 style={{ fontSize: "clamp(1.6rem, 6vw, 2.5rem)", color: "#fff", marginBottom: "1.5rem", lineHeight: 1.2 }}>
               {featuredPost.title}
             </h2>
             <button style={{
@@ -131,7 +146,7 @@ export const Blog = () => {
         <h3 style={{ fontSize: "1.3rem", marginBottom: "1.5rem", fontWeight: "600" }}>
           Últimos Posts
         </h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>
+        <div className="blog-grid">
           {ultimosPosts.map(post => <BlogCard key={post.id} post={post} navigate={navigate} />)}
         </div>
       </div>
@@ -141,10 +156,12 @@ export const Blog = () => {
         <h3 style={{ fontSize: "1.3rem", marginBottom: "1.5rem", fontWeight: "600" }}>
           Mais Acessados
         </h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>
+        <div className="blog-grid">
           {acessadosPosts.map(post => <BlogCard key={post.id} post={post} navigate={navigate} />)}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

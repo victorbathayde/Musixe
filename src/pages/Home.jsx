@@ -1,11 +1,13 @@
-import React, { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Trophy, Award, Flame, Play, Music, ArrowRight, BookOpen, FileText, HelpCircle } from "lucide-react";
+import { Trophy, Award, Play, ArrowRight, BookOpen, FileText, HelpCircle } from "lucide-react";
 import { AppContext } from "../context/AppContext";
 import { mockCourses, mockLeaderboard, mockBlogPosts } from "../data/mockData";
+import { searchContent } from "../utils/search";
+import { copyText } from "../utils/clipboard";
 
 export const Home = () => {
-  const { userStats, completedLessons, annotations } = useContext(AppContext);
+  const { userStats, completedLessons, annotations, notify } = useContext(AppContext);
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -18,17 +20,31 @@ export const Home = () => {
     ? guitarCourse.lessons.filter(l => completedLessons.includes(l.id)).length 
     : 0;
   const progressPct = Math.round((completedInCourse / totalLessons) * 100);
+  const nextLesson = guitarCourse?.lessons.find(l => !completedLessons.includes(l.id)) ?? guitarCourse?.lessons[0];
 
   const handleStartLesson = (lessonId) => {
     navigate(`/aula/${lessonId}`);
   };
 
+  const searchResults = searchContent(searchQuery).slice(0, 8);
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      alert(`Pesquisa enviada para: "${searchQuery}". (Esta simulação busca lições, cursos e instrumentos)`);
-    }
+    if (searchResults.length > 0) navigate(searchResults[0].path);
   };
+
+  const handleCopyCode = async () => {
+    const copied = await copyText("MUSIXE-AMIGO-5400");
+    notify(copied ? "Código copiado!" : "Não foi possível copiar. Selecione o código e copie manualmente.");
+  };
+
+  // Keep the user's row in sync with their name and points
+  const leaderboard = mockLeaderboard
+    .map(user => user.name.startsWith("Você")
+      ? { ...user, name: `Você (${userStats.name})`, points: userStats.colcheias }
+      : user)
+    .sort((a, b) => b.points - a.points)
+    .map((user, idx) => ({ ...user, rank: idx + 1 }));
 
   // Mock Q&As for the "Dúvidas Respondidas" section
   const mockQA = [
@@ -69,6 +85,8 @@ export const Home = () => {
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center', 
+          flexWrap: 'wrap',
+          gap: '1rem',
           marginBottom: '1.5rem', 
           padding: '1.5rem', 
           borderLeft: '4px solid var(--accent-teal)',
@@ -84,7 +102,7 @@ export const Home = () => {
             </p>
           </div>
           <div>
-            <button className="btn btn-primary" onClick={() => handleStartLesson(guitarCourse.lessons[0].id)} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1.5rem" }}>
+            <button className="btn btn-primary" onClick={() => handleStartLesson(nextLesson.id)} style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.75rem 1.5rem" }}>
               <Play size={18} fill="currentColor" />
               Retomar Aula
             </button>
@@ -103,8 +121,10 @@ export const Home = () => {
             placeholder="Pesquise por instrumentos, aulas, professores, etc..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Pesquisar no Musixe"
             style={{ 
               flex: 1, 
+              minWidth: 0,
               padding: "0.75rem 1rem", 
               borderRadius: "8px", 
               border: "1px solid var(--border-color)", 
@@ -118,6 +138,22 @@ export const Home = () => {
             Buscar
           </button>
         </form>
+        {searchQuery.trim() && (
+          <div className="search-results" aria-live="polite">
+            {searchResults.length > 0 ? (
+              searchResults.map(result => (
+                <Link key={`${result.type}-${result.id}`} to={result.path} className="search-result">
+                  <span className="search-result-type">{result.type}</span>
+                  <span>{result.title}</span>
+                </Link>
+              ))
+            ) : (
+              <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>
+                Nada encontrado para "{searchQuery.trim()}". Tente "blues", "teclado" ou "voz".
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="dashboard-grid">
@@ -144,7 +180,7 @@ export const Home = () => {
                 </div>
                 <h3 style={{ fontSize: "1.2rem", marginBottom: "0.5rem" }}>{guitarCourse.title}</h3>
                 <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
-                  Próxima aula: {guitarCourse.lessons[completedInCourse < totalLessons ? completedInCourse : totalLessons - 1].title}
+                  Próxima aula: {nextLesson.title}
                 </p>
                 <div className="course-progress-bar-container" style={{ marginBottom: "1rem" }}>
                   <div className="course-progress-bar" style={{ width: `${progressPct}%` }} />
@@ -152,7 +188,7 @@ export const Home = () => {
               </div>
               <button 
                 className="btn btn-primary continue-banner-btn" 
-                onClick={() => handleStartLesson(guitarCourse.lessons[completedInCourse < totalLessons ? completedInCourse : 0].id)}
+                onClick={() => handleStartLesson(nextLesson.id)}
               >
                 Continuar Assistindo
               </button>
@@ -346,7 +382,7 @@ export const Home = () => {
             </div>
             <div className="glass-panel" style={{ padding: "1.25rem" }}>
               <div className="leaderboard-list">
-                {mockLeaderboard.map(user => (
+                {leaderboard.map(user => (
                   <div 
                     key={user.rank} 
                     className={`leaderboard-item ${user.name.includes("Você") ? "me" : ""}`}
@@ -385,6 +421,7 @@ export const Home = () => {
                   readOnly 
                   style={{ 
                     flex: 1, 
+                    minWidth: 0,
                     background: "rgba(0,0,0,0.3)", 
                     border: "1px solid var(--border-color)", 
                     borderRadius: "6px", 
@@ -397,7 +434,7 @@ export const Home = () => {
                 <button 
                   className="btn btn-primary" 
                   style={{ padding: "0.3rem 0.8rem", fontSize: "0.8rem", borderRadius: "6px" }}
-                  onClick={() => alert("Código copiado!")}
+                  onClick={() => handleCopyCode()}
                 >
                   Copiar
                 </button>

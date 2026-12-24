@@ -79,14 +79,14 @@ export const BlogArtigo = () => {
           padding: "2.5rem", 
           lineHeight: "1.8", 
           fontSize: "1.05rem", 
-          color: "rgba(255,255,255,0.85)", 
+          color: "var(--text-primary)", 
           display: "flex", 
           flexDirection: "column", 
           gap: "1.5rem",
           marginBottom: "3rem"
         }}
       >
-        <p style={{ fontSize: "1.2rem", fontWeight: "500", color: "#fff", lineHeight: "1.6" }}>
+        <p style={{ fontSize: "1.2rem", fontWeight: "500", color: "var(--text-primary)", lineHeight: "1.6" }}>
           {post.summary}
         </p>
         <p>
