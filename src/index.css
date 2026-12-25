@@ -2304,9 +2304,15 @@ textarea.form-control {
   cursor: pointer;
 }
 
+.tuner-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
 .tuner-title {
   font-size: 1.75rem;
-  margin-bottom: 1rem;
 }
 
 .instrument-chips {
@@ -2351,6 +2357,14 @@ textarea.form-control {
   max-width: none;
   margin: 0;
   padding: 1.5rem;
+}
+
+.tuner-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
 }
 
 .tuning-trigger,
@@ -2715,8 +2729,11 @@ textarea.form-control {
 
 /* On phones the strings and the microphone button must fit without scrolling */
 @media (max-width: 600px) {
+  .tuner-header {
+    margin-bottom: 0.25rem;
+  }
+
   .tuner-title {
-    margin-bottom: 0.5rem;
     font-size: 1.35rem;
   }
 
@@ -2787,5 +2804,128 @@ textarea.form-control {
 
   .tuning-dialog-content {
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Tuner in fullscreen: covers the menu and the audio bar, also on iPhones,
+   where the browser has no fullscreen for web pages */
+.tuner-page {
+  animation: fadeIn 0.3s;
+}
+
+body.has-fullscreen-tool {
+  overflow: hidden;
+}
+
+/* A transform here would keep the fixed page inside the content area */
+body.has-fullscreen-tool .content-pane {
+  animation: none;
+}
+
+.tuner-page.fullscreen {
+  --meter-width: clamp(160px, 75dvh - 330px, min(80vw, 560px));
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--bg-primary);
+  animation: none;
+}
+
+.tuner-page.fullscreen .tuner-back,
+.tuner-page.fullscreen .tuner-options {
+  display: none;
+}
+
+.tuner-page.fullscreen .tuner-header {
+  justify-content: space-between;
+}
+
+.tuner-page.fullscreen .instrument-chips {
+  flex-shrink: 0;
+}
+
+.tuner-page.fullscreen .tuner-grid {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.tuner-page.fullscreen .tuner-main {
+  flex: 1;
+  justify-content: space-evenly;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.tuner-page.fullscreen .tuner-note-display {
+  font-size: clamp(2.75rem, 10dvh, 8rem);
+}
+
+.tuner-page.fullscreen .tuner-instruction {
+  max-width: 560px;
+  font-size: clamp(0.85rem, 1.8dvh, 1.1rem);
+}
+
+.tuner-page.fullscreen .tuner-instruction strong {
+  font-size: clamp(1.35rem, 4dvh, 2.5rem);
+}
+
+.tuner-page.fullscreen .tuner-meter {
+  width: var(--meter-width);
+  height: calc(var(--meter-width) / 2);
+}
+
+.tuner-page.fullscreen .tuner-arc {
+  width: var(--meter-width);
+  height: var(--meter-width);
+}
+
+.tuner-page.fullscreen .tuner-needle {
+  height: calc(var(--meter-width) * 0.43);
+}
+
+.tuner-page.fullscreen .tuner-scale {
+  max-width: max(var(--meter-width), 300px);
+}
+
+.tuner-page.fullscreen .string-map {
+  max-width: 560px;
+}
+
+/* Phone lying on a table or stand: reading on one side, strings on the other */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tuner-page.fullscreen .instrument-chips {
+    display: none;
+  }
+
+  .tuner-page.fullscreen .tuner-header {
+    position: absolute;
+    top: 0.25rem;
+    right: 1rem;
+    z-index: 1;
+  }
+
+  .tuner-page.fullscreen .tuner-title {
+    display: none;
+  }
+
+  .tuner-page.fullscreen .tuner-main {
+    flex-direction: row;
+    gap: 2rem;
+  }
+
+  .tuner-page.fullscreen .tuner-note-display {
+    margin-top: 0.25rem;
+  }
+
+  .tuner-page.fullscreen .tuning-trigger {
+    min-height: 48px;
+    padding: 0.25rem 1rem;
   }
 }

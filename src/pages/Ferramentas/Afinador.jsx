@@ -1,11 +1,12 @@
 import { useContext, useState, useEffect, useReducer, useRef } from "react";
-import { Mic, MicOff, Volume2, ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Minus, Plus } from "lucide-react";
+import { Mic, MicOff, Volume2, ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import { StringMap } from "../../components/tuner/StringMap";
 import { TuningDialog } from "../../components/tuner/TuningDialog";
 import { INSTRUMENTS, CHROMATIC_ID, getStrings } from "../../data/tunings";
 import { startMicInput, stopMicInput, playNote } from "../../utils/audioEngine";
+import { useFullscreen } from "../../utils/useFullscreen";
 import { describeNote, nearestNote, noteToFrequency } from "../../utils/noteMath";
 import { detectPitch } from "../../utils/pitchDetector";
 import { createPitchSmoother } from "../../utils/pitchSmoother";
@@ -51,6 +52,7 @@ export const Afinador = () => {
   const [isListening, setIsListening] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isFullscreen, toggleFullscreen] = useFullscreen();
   const [smoother] = useState(createPitchSmoother);
   const analyserRef = useRef(null);
   const ignoreUntilRef = useRef(0);
@@ -191,12 +193,22 @@ export const Afinador = () => {
   const referenceNote = isChromatic ? "A4" : strings[activeIndex]?.note;
 
   return (
-    <div style={{ animation: "fadeIn 0.3s forwards" }}>
+    <div className={`tuner-page ${isFullscreen ? "fullscreen" : ""}`}>
       <button className="tuner-back" onClick={() => navigate("/ferramentas")}>
         <ArrowLeft size={16} /> Voltar para Ferramentas
       </button>
 
-      <h1 className="tuner-title">Afinador</h1>
+      <div className="tuner-header">
+        <h1 className="tuner-title">Afinador</h1>
+        <button
+          className="tuner-icon-btn"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+          title={isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+        >
+          {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+        </button>
+      </div>
 
       <div className="instrument-chips" role="group" aria-label="Instrumento">
         {INSTRUMENTS.map(({ id, name }) => (
@@ -214,117 +226,121 @@ export const Afinador = () => {
 
       <div className="tuner-grid">
         <div className="glass-panel tuner-container tuner-main">
-          {!isChromatic && (
-            <button className="tuning-trigger" aria-haspopup="dialog" onClick={() => setIsDialogOpen(true)}>
-              <span>
-                <strong>{tuning.name}</strong>
-                <small>{tuning.notes.map((item) => describeNote(item).name).join(" ")}</small>
-              </span>
-              <ChevronDown size={18} />
-            </button>
-          )}
-
-          {!isComplete && (
-            <div className="tuner-note-display">
-              {note ? <>{note.name}<sub className="tuner-octave">{note.octave}</sub></> : "–"}
-            </div>
-          )}
-
-          <div className={`tuner-instruction ${instruction.tone}`} aria-live="polite">
-            <strong>
-              {instruction.tone === "up" && <ArrowUp size={22} aria-hidden="true" />}
-              {instruction.tone === "down" && <ArrowDown size={22} aria-hidden="true" />}
-              {instruction.title}
-            </strong>
-            <span>{instruction.detail}</span>
-          </div>
-
-          {errorMsg && <p className="tuner-error" role="alert">{errorMsg}</p>}
-
-          {isComplete ? (
-            <div className="tuner-complete-actions">
-              {phase === "tuned" && (
-                <button className="btn btn-secondary" onClick={() => dispatch({ type: "finish" })}>Concluir</button>
-              )}
-              <button
-                className="btn btn-primary"
-                onClick={() =>
-                  dispatch(phase === "tuned" ? { type: "review" } : { type: "configure", ...getSessionConfig(settings) })
-                }
-              >
-                {phase === "tuned" ? "Conferir cordas" : "Afinar de novo"}
-              </button>
-            </div>
-          ) : !isListening ? (
-            <button className="btn btn-primary tuner-start" onClick={startListening}>
-              <Mic size={18} />
-              <span>Ativar microfone</span>
-            </button>
-          ) : (
-            <>
-              <div className="tuner-meter">
-                <div className="tuner-arc" />
-                <div className="tuner-center-mark" />
-                <div
-                  className={`tuner-needle ${isInTune ? "in-tune" : ""} ${reading ? "" : "idle"}`}
-                  style={{ transform: `rotate(${needle * 1.5}deg)` }}
-                />
-              </div>
-              <div className="tuner-scale" aria-hidden="true">
-                <span>Baixa</span>
-                <span className="tuner-reading">
-                  {reading ? `${reading.frequency.toFixed(1)} Hz · ${formatCents(reading.cents)}` : ""}
+          <div className="tuner-section">
+            {!isChromatic && (
+              <button className="tuning-trigger" aria-haspopup="dialog" onClick={() => setIsDialogOpen(true)}>
+                <span>
+                  <strong>{tuning.name}</strong>
+                  <small>{tuning.notes.map((item) => describeNote(item).name).join(" ")}</small>
                 </span>
-                <span>Alta</span>
-              </div>
-            </>
-          )}
-
-          {!isChromatic && (
-            <>
-              {session.guided && (
-                <p className="tuner-progress">
-                  {phase === "review" ? "Conferência: " : ""}
-                  {tuned.length} de {strings.length} cordas afinadas
-                </p>
-              )}
-              <StringMap
-                strings={strings}
-                activeIndex={isComplete ? null : activeIndex}
-                tuned={tuned}
-                leftHanded={leftHanded}
-                onSelect={(index) => {
-                  smoother.reset();
-                  dispatch({ type: "select", index });
-                }}
-              />
-              {instrument.octavePairs && (
-                <p className="tuner-hint">Toque uma corda de cada par por vez, abafando a outra.</p>
-              )}
-            </>
-          )}
-
-          <div className="tuner-actions">
-            {isListening && (
-              <button className="btn btn-secondary" onClick={stopListening}>
-                <MicOff size={18} />
-                <span>Desativar</span>
+                <ChevronDown size={18} />
               </button>
             )}
-            <button
-              className="btn btn-secondary"
-              disabled={!referenceNote || isComplete}
-              onClick={(event) => playReference(noteToFrequency(referenceNote, a4), event.timeStamp)}
-            >
-              <Volume2 size={18} />
-              <span>
-                {referenceNote
-                  ? `Ouvir ${describeNote(referenceNote).portuguese}`
-                  : "Ouvir nota"}
-              </span>
-            </button>
+
+            {!isComplete && (
+              <div className="tuner-note-display">
+                {note ? <>{note.name}<sub className="tuner-octave">{note.octave}</sub></> : "–"}
+              </div>
+            )}
+
+            <div className={`tuner-instruction ${instruction.tone}`} aria-live="polite">
+              <strong>
+                {instruction.tone === "up" && <ArrowUp size={22} aria-hidden="true" />}
+                {instruction.tone === "down" && <ArrowDown size={22} aria-hidden="true" />}
+                {instruction.title}
+              </strong>
+              <span>{instruction.detail}</span>
+            </div>
+
+            {errorMsg && <p className="tuner-error" role="alert">{errorMsg}</p>}
+
+            {isComplete ? (
+              <div className="tuner-complete-actions">
+                {phase === "tuned" && (
+                  <button className="btn btn-secondary" onClick={() => dispatch({ type: "finish" })}>Concluir</button>
+                )}
+                <button
+                  className="btn btn-primary"
+                  onClick={() =>
+                    dispatch(phase === "tuned" ? { type: "review" } : { type: "configure", ...getSessionConfig(settings) })
+                  }
+                >
+                  {phase === "tuned" ? "Conferir cordas" : "Afinar de novo"}
+                </button>
+              </div>
+            ) : !isListening ? (
+              <button className="btn btn-primary tuner-start" onClick={startListening}>
+                <Mic size={18} />
+                <span>Ativar microfone</span>
+              </button>
+            ) : (
+              <>
+                <div className="tuner-meter">
+                  <div className="tuner-arc" />
+                  <div className="tuner-center-mark" />
+                  <div
+                    className={`tuner-needle ${isInTune ? "in-tune" : ""} ${reading ? "" : "idle"}`}
+                    style={{ transform: `rotate(${needle * 1.5}deg)` }}
+                  />
+                </div>
+                <div className="tuner-scale" aria-hidden="true">
+                  <span>Baixa</span>
+                  <span className="tuner-reading">
+                    {reading ? `${reading.frequency.toFixed(1)} Hz · ${formatCents(reading.cents)}` : ""}
+                  </span>
+                  <span>Alta</span>
+                </div>
+              </>
+            )}
           </div>
 
+          <div className="tuner-section">
+            {!isChromatic && (
+              <>
+                {session.guided && (
+                  <p className="tuner-progress">
+                    {phase === "review" ? "Conferência: " : ""}
+                    {tuned.length} de {strings.length} cordas afinadas
+                  </p>
+                )}
+                <StringMap
+                  strings={strings}
+                  activeIndex={isComplete ? null : activeIndex}
+                  tuned={tuned}
+                  leftHanded={leftHanded}
+                  onSelect={(index) => {
+                    smoother.reset();
+                    dispatch({ type: "select", index });
+                  }}
+                />
+                {instrument.octavePairs && (
+                  <p className="tuner-hint">Toque uma corda de cada par por vez, abafando a outra.</p>
+                )}
+              </>
+            )}
+
+            <div className="tuner-actions">
+              {isListening && (
+                <button className="btn btn-secondary" onClick={stopListening}>
+                  <MicOff size={18} />
+                  <span>Desativar</span>
+                </button>
+              )}
+              <button
+                className="btn btn-secondary"
+                disabled={!referenceNote || isComplete}
+                onClick={(event) => playReference(noteToFrequency(referenceNote, a4), event.timeStamp)}
+              >
+                <Volume2 size={18} />
+                <span>
+                  {referenceNote
+                    ? `Ouvir ${describeNote(referenceNote).portuguese}`
+                    : "Ouvir nota"}
+                </span>
+              </button>
+            </div>
+
+          </div>
         </div>
 
         <div className="glass-panel tuner-options">
