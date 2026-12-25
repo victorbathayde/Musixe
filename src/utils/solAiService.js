@@ -67,7 +67,7 @@ export const startSolChat = (course, lesson, qaThreads) => {
 
   // Build the context string
   const subjectsStr = lesson.assuntos ? lesson.assuntos.map(a => `- ${a}`).join("\n") : "Nenhum assunto específico listado.";
-  const materialsStr = lesson.materiais ? lesson.materiais.map(m => `- ${m}`).join("\n") : "Nenhum material adicional.";
+  const materialsStr = lesson.materials ? lesson.materials.map(m => `- ${m}`).join("\n") : "Nenhum material adicional.";
   
   let commentsStr = "Nenhum comentário recente.";
   if (qaThreads && qaThreads.length > 0) {

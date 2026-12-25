@@ -1,10 +1,10 @@
-import React, { useContext, useState, useRef, useEffect } from "react";
+import { useContext, useState, useRef, useEffect } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
-import { Menu, Search, Flame, Music, Bell, Settings, Moon, Sun, Type, LogOut, User } from "lucide-react";
+import { Menu, Flame, Music, Moon, Type, LogOut, User } from "lucide-react";
 import { AppContext } from "../context/AppContext";
 
 export const Header = ({ toggleSidebar }) => {
-  const { userStats, toggleTheme } = useContext(AppContext);
+  const { userStats, toggleTheme, notify } = useContext(AppContext);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
 
@@ -105,7 +105,7 @@ export const Header = ({ toggleSidebar }) => {
             <img 
               className="profile-avatar" 
               src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&q=80&w=80&h=80" 
-              alt="Foto de perfil de Victor"
+              alt={`Foto de perfil de ${userStats.name}`}
             />
             <span className="profile-name">{userStats.name}</span>
           </div>
@@ -149,7 +149,7 @@ export const Header = ({ toggleSidebar }) => {
 
               <div style={{ margin: "0.5rem 0", borderBottom: "1px solid var(--border-color)" }}></div>
               
-              <button className="dropdown-item" style={{ color: "#ef4444" }} onClick={() => setIsProfileOpen(false)}>
+              <button className="dropdown-item" style={{ color: "#ef4444" }} onClick={() => { setIsProfileOpen(false); notify("Demonstração: não há login para sair."); }}>
                 <LogOut size={16} /> Sair
               </button>
             </div>

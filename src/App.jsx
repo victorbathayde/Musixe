@@ -1,11 +1,13 @@
-import React, { useState } from "react";
-import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { useState } from "react";
+import { HashRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AppProvider } from "./context/AppContext";
 
 // Components
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import AudioToolbar from "./components/AudioToolbar";
+import ScrollToTop from "./components/ScrollToTop";
+import Toast from "./components/Toast";
 
 // Pages
 import Home from "./pages/Home";
@@ -49,8 +51,14 @@ import Termos from "./pages/Institucional/Termos";
 
 import "./App.css";
 
+// A key recria a tela a cada aula, para o chat da Sol e as anotações não vazarem entre aulas
+const AulaRoute = () => {
+  const { lessonId } = useParams();
+  return <Aula key={lessonId} />;
+};
+
 function App() {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 768);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth <= 1024);
 
   const toggleSidebar = () => {
     setSidebarCollapsed(!sidebarCollapsed);
@@ -59,6 +67,7 @@ function App() {
   return (
     <AppProvider>
       <Router>
+        <ScrollToTop />
         <div className="app-container">
           <Sidebar isCollapsed={sidebarCollapsed} toggleCollapse={toggleSidebar} />
           
@@ -84,7 +93,7 @@ function App() {
                 <Route path="/aprender/instrumentos" element={<Instrumentos />} />
                 <Route path="/aprender/instrumentos/:instrumento" element={<InstrumentoDetalhe />} />
                 <Route path="/curso/:courseId" element={<Curso />} />
-                <Route path="/aula/:lessonId" element={<Aula />} />
+                <Route path="/aula/:lessonId" element={<AulaRoute />} />
                 <Route path="/aprender/niveis" element={<Niveis />} />
                 <Route path="/aprender/objetivos" element={<Objetivos />} />
                 <Route path="/aprender/progresso" element={<Progresso />} />
@@ -122,6 +131,7 @@ function App() {
           </div>
 
           <AudioToolbar />
+          <Toast />
         </div>
       </Router>
     </AppProvider>

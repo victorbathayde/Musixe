@@ -1,13 +1,13 @@
-import React, { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { BookOpen, Calendar, Clock, CheckCircle2, Circle, FileText, ArrowLeft } from "lucide-react";
+import { BookOpen, Clock, CheckCircle2, Circle, FileText, ArrowLeft } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { mockCourses } from "../../data/mockData";
 
 export const Curso = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const { completedLessons } = useContext(AppContext);
+  const { completedLessons, notify } = useContext(AppContext);
   const [selectedModule, setSelectedModule] = useState("todos");
 
   // Find course details
@@ -123,12 +123,12 @@ export const Curso = () => {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "2.2fr 1fr", gap: "2rem", marginTop: "2.5rem" }}>
+      <div className="split-grid" style={{ "--cols": "2.2fr 1fr", marginTop: "2.5rem" }}>
         {/* Syllabus Section */}
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.25rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.25rem" }}>
             <h2 style={{ fontSize: "1.4rem", margin: 0 }}>Grade Curricular</h2>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", minWidth: 0 }}>
               <label htmlFor="modulo-select" style={{ fontSize: "0.85rem", color: "var(--text-secondary)", fontWeight: "600" }}>Filtrar Módulo:</label>
               <select 
                 id="modulo-select"
@@ -212,7 +212,7 @@ export const Curso = () => {
                     <button 
                       className="btn btn-secondary" 
                       style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
-                      onClick={() => alert(`Iniciando download de: ${file.name}`)}
+                      onClick={() => notify(`Demonstração: "${file.name}" não está disponível para download.`)}
                     >
                       Baixar
                     </button>

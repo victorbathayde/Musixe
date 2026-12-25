@@ -1,9 +1,13 @@
-import React, { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Play, CheckCircle2, ChevronRight, ChevronLeft, FileText, Send, Heart, ArrowLeft, ChevronDown, ChevronUp, Sidebar, Loader2 } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { mockCourses } from "../../data/mockData";
 import { startSolChat } from "../../utils/solAiService";
+
+// Mostra **trechos** da Sol em negrito
+const renderBold = (text) =>
+  text.split(/\*\*(.+?)\*\*/g).map((part, idx) => (idx % 2 ? <strong key={idx}>{part}</strong> : part));
 
 export const Aula = () => {
   const { lessonId } = useParams();
@@ -17,12 +21,13 @@ export const Aula = () => {
     annotations,
     saveAnnotation,
     qaThreads,
-    addQuestion
+    addQuestion,
+    notify
   } = useContext(AppContext);
 
   // Active state variables
   const [isPlaying, setIsPlaying] = useState(false);
-  const [noteInput, setNoteInput] = useState("");
+  const [noteInput, setNoteInput] = useState(annotations[lessonId] || "");
   const [questionInput, setQuestionInput] = useState("");
   const [activeTab, setActiveTab] = useState("topics"); // "materials" | "topics" | "qa" | "sol-ia"
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -32,6 +37,7 @@ export const Aula = () => {
   const [solMessages, setSolMessages] = useState([]);
   const [solInput, setSolInput] = useState("");
   const [isSolTyping, setIsSolTyping] = useState(false);
+  const solListRef = useRef(null);
 
   // Sidebar modules expanded state
   const [expandedModules, setExpandedModules] = useState({
@@ -54,29 +60,26 @@ export const Aula = () => {
     }
   }
 
-  // Load saved notes when lesson changes
+  // Keep the latest message in view without scrolling the page
   useEffect(() => {
-    if (activeLesson) {
-      setNoteInput(annotations[activeLesson.id] || "");
-    }
-    setIsPlaying(false);
-  }, [lessonId, activeLesson, annotations]);
+    const list = solListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [solMessages, isSolTyping, activeTab]);
 
-  // Initialize Sol Chat
-  useEffect(() => {
-    if (activeTab === "sol-ia" && !solChatSession && activeCourse && activeLesson) {
-      try {
-        const session = startSolChat(activeCourse, activeLesson, qaThreads[activeLesson.id]);
-        setSolChatSession(session);
-        setSolMessages([
-          { role: "model", text: `Olá! Eu sou a **Sol IA**, sua tutora musical particular.\n\nEstou analisando o vídeo desta aula e todo o material de apoio. Como posso ajudar com seus estudos hoje?` }
-        ]);
-      } catch (e) {
-        console.error("Error starting Sol Chat:", e);
-        setSolMessages([{ role: "model", text: "Desculpe, ocorreu um erro ao conectar aos servidores do Google AI Studio. Verifique se a sua chave de API está no arquivo .env.local!" }]);
-      }
+  const openSolTab = () => {
+    setActiveTab("sol-ia");
+    if (solChatSession) return;
+
+    try {
+      setSolChatSession(startSolChat(activeCourse, activeLesson, qaThreads[activeLesson.id]));
+      setSolMessages([
+        { role: "model", text: `Olá! Eu sou a **Sol IA**, sua tutora musical particular.\n\nEstou por dentro da aula "${activeLesson.title}" e do material de apoio. Como posso ajudar com seus estudos hoje?` }
+      ]);
+    } catch (e) {
+      console.error("Error starting Sol Chat:", e);
+      setSolMessages([{ role: "model", text: "Não consegui iniciar a conversa agora. Tente novamente em instantes." }]);
     }
-  }, [activeTab, activeCourse, activeLesson, solChatSession, qaThreads]);
+  };
 
   const handleSendSolMessage = async (e) => {
     e.preventDefault();
@@ -216,7 +219,7 @@ export const Aula = () => {
               <p style={{ fontSize: "0.9rem", color: "var(--text-secondary)" }}>{activeLesson.summary}</p>
             </div>
             
-            <div style={{ display: "flex", gap: "0.75rem", flexShrink: 0 }}>
+            <div className="lesson-actions">
               {/* Favorite Button with Heart Icon */}
               <button 
                 className={`btn ${isFavorited ? "btn-primary" : "btn-secondary"}`}
@@ -301,7 +304,7 @@ export const Aula = () => {
             </button>
             <button 
               className={`tab-btn ${activeTab === "sol-ia" ? "active" : ""}`}
-              onClick={() => setActiveTab("sol-ia")}
+              onClick={openSolTab}
               style={{
                 background: "none",
                 border: "none",
@@ -363,7 +366,7 @@ export const Aula = () => {
                       <button 
                         className="btn btn-secondary" 
                         style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem" }}
-                        onClick={() => alert(`Baixando: ${file}`)}
+                        onClick={() => notify(`Demonstração: "${file}" não está disponível para download.`)}
                       >
                         Baixar PDF
                       </button>
@@ -429,7 +432,7 @@ export const Aula = () => {
 
             {activeTab === "sol-ia" && (
               <div className="sol-ia-panel" style={{ display: "flex", flexDirection: "column", height: "500px", animation: "fadeIn 0.3s forwards" }}>
-                <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem", background: "rgba(0,0,0,0.2)", borderRadius: "12px", border: "1px solid rgba(20, 184, 166, 0.2)", marginBottom: "1rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <div ref={solListRef} className="sol-messages" style={{ flex: 1, overflowY: "auto", padding: "1.5rem", background: "rgba(0,0,0,0.2)", borderRadius: "12px", border: "1px solid rgba(20, 184, 166, 0.2)", marginBottom: "1rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                   {solMessages.map((msg, idx) => (
                     <div key={idx} style={{ display: "flex", gap: "1rem", alignSelf: msg.role === "user" ? "flex-end" : "flex-start", maxWidth: "85%" }}>
                       {msg.role === "model" && (
@@ -447,7 +450,7 @@ export const Aula = () => {
                         color: msg.role === "user" ? "#fff" : "var(--text-primary)"
                       }}>
                         <p style={{ margin: 0, fontSize: "0.95rem", lineHeight: "1.5", whiteSpace: "pre-wrap" }}>
-                          {msg.text}
+                          {renderBold(msg.text)}
                         </p>
                       </div>
                     </div>

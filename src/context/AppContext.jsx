@@ -1,53 +1,51 @@
-import React, { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import { mockUserStats, mockCourses } from "../data/mockData";
 
 export const AppContext = createContext();
 
+// Dados salvos ilegíveis voltam ao valor inicial em vez de derrubar o app
+const loadSaved = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const initialQaThreads = Object.fromEntries(
+  mockCourses.flatMap(course => course.lessons.map(lesson => [lesson.id, lesson.qa || []]))
+);
+
 export const AppProvider = ({ children }) => {
   const [userStats, setUserStats] = useState(() => {
-    const saved = localStorage.getItem("musixe_user_stats");
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed.name === "Marcos Vinicius" || parsed.name === "Marcos V.") {
-        parsed.name = "Victor";
-        localStorage.setItem("musixe_user_stats", JSON.stringify(parsed));
-      }
-      return parsed;
+    const saved = { ...mockUserStats, ...loadSaved("musixe_user_stats", {}) };
+    if (saved.name === "Marcos Vinicius" || saved.name === "Marcos V.") {
+      saved.name = mockUserStats.name;
     }
-    return mockUserStats;
+    return saved;
   });
 
-  const [completedLessons, setCompletedLessons] = useState(() => {
-    const saved = localStorage.getItem("musixe_completed_lessons");
-    return saved ? JSON.parse(saved) : ["git-blues-l1"]; // seed with one completed lesson
-  });
+  const [completedLessons, setCompletedLessons] = useState(() =>
+    loadSaved("musixe_completed_lessons", ["git-blues-l1"]) // seed with one completed lesson
+  );
 
-  const [favorites, setFavorites] = useState(() => {
-    const saved = localStorage.getItem("musixe_favorites");
-    return saved ? JSON.parse(saved) : ["guitarra-iniciante-blues"]; // seed
-  });
+  const [favorites, setFavorites] = useState(() =>
+    loadSaved("musixe_favorites", ["git-blues-l1"]) // seed
+  );
 
-  const [annotations, setAnnotations] = useState(() => {
-    const saved = localStorage.getItem("musixe_annotations");
-    return saved ? JSON.parse(saved) : { "git-blues-l1": "Lembrar de relaxar o pulso nos acordes com sétima." };
-  });
+  const [annotations, setAnnotations] = useState(() =>
+    loadSaved("musixe_annotations", { "git-blues-l1": "Lembrar de relaxar o pulso nos acordes com sétima." })
+  );
 
-  const [qaThreads, setQaThreads] = useState(() => {
-    const saved = localStorage.getItem("musixe_qa");
-    if (saved) return JSON.parse(saved);
+  const [qaThreads, setQaThreads] = useState(() => loadSaved("musixe_qa", initialQaThreads));
 
-    // Initial state from mockCourses
-    const initial = {};
-    mockCourses.forEach(course => {
-      course.lessons.forEach(lesson => {
-        initial[lesson.id] = lesson.qa || [];
-      });
-    });
-    return initial;
-  });
+  const [toast, setToast] = useState(null);
+  const notify = useCallback((message) => setToast({ message }), []);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const [activeMetronomeBpm, setActiveMetronomeBpm] = useState(120);
   const [isMetronomePlaying, setIsMetronomePlaying] = useState(false);
+  const [rhythmMode, setRhythmMode] = useState("classical"); // "classical" or "sequencer"
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("musixe_theme") || "dark";
   });
@@ -114,14 +112,19 @@ export const AppProvider = ({ children }) => {
     // Re-evaluate completed courses
     const course = mockCourses.find(c => c.id === courseId);
     if (course) {
-      const allLessonsCompleted = course.lessons.every(l =>
-        l.id === lessonId ? !isCompleted : newCompleted.includes(l.id)
-      );
-      if (allLessonsCompleted && !isCompleted) {
+      const isCourseDone = (completed) => course.lessons.every(l => completed.includes(l.id));
+      if (isCourseDone(newCompleted)) {
         // Course newly completed
         addColcheias(500);
+      } else if (isCourseDone(completedLessons)) {
+        // Course no longer complete: take the bonus back
+        addColcheias(-500);
       }
     }
+  };
+
+  const updateProfile = (changes) => {
+    setUserStats(prev => ({ ...prev, ...changes }));
   };
 
   const toggleFavorite = (id) => {
@@ -140,7 +143,7 @@ export const AppProvider = ({ children }) => {
   const addQuestion = (lessonId, questionText) => {
     if (!questionText.trim()) return;
     const newQuestion = {
-      author: "Você (Victor)",
+      author: `Você (${userStats.name})`,
       avatar: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&q=80&w=80&h=80",
       question: questionText,
       answer: null
@@ -174,9 +177,15 @@ export const AppProvider = ({ children }) => {
       setActiveMetronomeBpm,
       isMetronomePlaying,
       setIsMetronomePlaying,
+      rhythmMode,
+      setRhythmMode,
+      toast,
+      notify,
+      dismissToast,
       theme,
       toggleTheme,
       addColcheias,
+      updateProfile,
       toggleLessonComplete,
       toggleFavorite,
       saveAnnotation,

@@ -1,14 +1,16 @@
-import React, { useState } from "react";
+import { useContext, useState } from "react";
 import { Send, Phone, Mail, MapPin } from "lucide-react";
+import { AppContext } from "../../context/AppContext";
 
 export const Contato = () => {
+  const { notify } = useContext(AppContext);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    alert(`Mensagem enviada com sucesso por ${name}! Nosso suporte retornará em até 24 horas.`);
+    notify("Demonstração: o formulário funciona, mas a mensagem não é enviada.");
     setName("");
     setEmail("");
     setMessage("");
@@ -23,7 +25,7 @@ export const Contato = () => {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "2.5rem" }}>
+      <div className="split-grid" style={{ "--cols": "1.2fr 1fr" }}>
         {/* Form panel */}
         <div className="glass-panel" style={{ padding: "2rem" }}>
           <form onSubmit={handleSubmit}>

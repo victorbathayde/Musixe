@@ -1,12 +1,9 @@
-import React, { useContext } from "react";
-import { useNavigate } from "react-router-dom";
-import { BarChart3, Award, FileDown, CheckCircle2 } from "lucide-react";
+import { useContext } from "react";
+import { BarChart3, Award, FileDown } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
-import { mockCourses } from "../../data/mockData";
 
 export const Progresso = () => {
-  const { userStats, completedLessons } = useContext(AppContext);
-  const navigate = useNavigate();
+  const { userStats, completedLessons, notify } = useContext(AppContext);
 
   return (
     <div style={{ animation: "fadeIn 0.3s forwards" }}>
@@ -17,7 +14,7 @@ export const Progresso = () => {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: "2rem" }}>
+      <div className="split-grid" style={{ "--cols": "1fr 1.5fr" }}>
         {/* Statistics panel */}
         <div>
           <h2 style={{ fontSize: "1.4rem", marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -77,7 +74,7 @@ export const Progresso = () => {
                     <button 
                       className="btn btn-secondary" 
                       style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", padding: "0.4rem 0.8rem" }}
-                      onClick={() => alert(`Gerando PDF do certificado para: ${cert.courseTitle}`)}
+                      onClick={() => notify("Demonstração: o download do certificado não está disponível.")}
                     >
                       <FileDown size={14} /> PDF
                     </button>

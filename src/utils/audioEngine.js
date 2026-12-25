@@ -20,9 +20,23 @@ const scheduleAheadTime = 0.1; // seconds
 let currentBeat = 0;
 let bpmSetting = 120;
 
-export const startMetronome = (bpm, onBeat) => {
+// As telas se inscrevem para acompanhar o áudio; só a AudioToolbar inicia e para o som.
+const beatListeners = new Set();
+const stepListeners = new Set();
+
+const subscribe = (listeners) => (listener) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+export const subscribeToBeats = subscribe(beatListeners);
+export const subscribeToSteps = subscribe(stepListeners);
+
+export const startMetronome = () => {
+  stopMetronome();
   const ctx = getAudioContext();
-  bpmSetting = bpm;
   nextNoteTime = ctx.currentTime;
   currentBeat = 0;
 
@@ -35,8 +49,8 @@ export const startMetronome = (bpm, onBeat) => {
       // Callback for UI updates
       const beatNum = currentBeat;
       setTimeout(() => {
-        onBeat(beatNum);
-      }, (nextNoteTime - ctx.currentTime) * 1000);
+        beatListeners.forEach((listener) => listener(beatNum));
+      }, Math.max(0, (nextNoteTime - ctx.currentTime) * 1000));
 
       nextNoteTime += secondsPerBeat;
       currentBeat = (currentBeat + 1) % 4; // 4/4 time
@@ -159,10 +173,9 @@ function playCowbell(ctx, time) {
   osc2.stop(time + 0.2);
 }
 
-export const startSequencer = (bpm, grid, onStep) => {
+export const startSequencer = () => {
+  stopSequencer();
   const ctx = getAudioContext();
-  seqBpmSetting = bpm;
-  seqGrid = grid;
   seqNextNoteTime = ctx.currentTime;
   seqCurrentStep = 0;
 
@@ -175,8 +188,8 @@ export const startSequencer = (bpm, grid, onStep) => {
       if (seqGrid.cowbell && seqGrid.cowbell[step]) playCowbell(ctx, seqNextNoteTime);
 
       setTimeout(() => {
-        onStep(step);
-      }, (seqNextNoteTime - ctx.currentTime) * 1000);
+        stepListeners.forEach((listener) => listener(step));
+      }, Math.max(0, (seqNextNoteTime - ctx.currentTime) * 1000));
 
       const secondsPerBeat = 60.0 / seqBpmSetting;
       const secondsPerStep = secondsPerBeat / 4;
@@ -262,10 +275,19 @@ export const playChord = (frequencies, duration = 1.5, type = "triangle") => {
 let analyser = null;
 let micStream = null;
 let source = null;
+let micRequestId = 0;
 
+// Retorna null se o afinador for fechado enquanto a permissão está pendente.
 export const startMicInput = async () => {
+  stopMicInput();
+  const requestId = micRequestId;
   const ctx = getAudioContext();
-  micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  if (requestId !== micRequestId) {
+    stream.getTracks().forEach(track => track.stop());
+    return null;
+  }
+  micStream = stream;
   source = ctx.createMediaStreamSource(micStream);
   analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
@@ -274,6 +296,7 @@ export const startMicInput = async () => {
 };
 
 export const stopMicInput = () => {
+  micRequestId += 1;
   if (micStream) {
     micStream.getTracks().forEach(track => track.stop());
     micStream = null;
@@ -285,62 +308,48 @@ export const stopMicInput = () => {
   analyser = null;
 };
 
-// Autocorrelation algorithm to find frequency
+const MIN_PITCH_HZ = 60;
+const PEAK_TOLERANCE = 0.9;
+
+// Normalized autocorrelation: accurate even with quiet signals. Returns -1 when no pitch is found.
 export const detectPitch = (buffer, sampleRate) => {
-  const SIZE = buffer.length;
-  let rms = 0;
+  const maxLag = Math.min(Math.ceil(sampleRate / MIN_PITCH_HZ), Math.floor(buffer.length / 2));
+  const windowSize = buffer.length - maxLag;
 
-  for (let i = 0; i < SIZE; i++) {
-    const val = buffer[i];
-    rms += val * val;
+  let energy = 0;
+  for (let i = 0; i < windowSize; i++) energy += buffer[i] * buffer[i];
+  if (Math.sqrt(energy / windowSize) < 0.01) return -1; // too quiet
+
+  const correlation = new Float32Array(maxLag);
+  let laggedEnergy = energy;
+  for (let lag = 0; lag < maxLag; lag++) {
+    let sum = 0;
+    for (let i = 0; i < windowSize; i++) sum += buffer[i] * buffer[i + lag];
+    correlation[lag] = (2 * sum) / (energy + laggedEnergy);
+    laggedEnergy += buffer[lag + windowSize] ** 2 - buffer[lag] ** 2;
   }
-  rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.01) return -1; // too quiet
 
-  let r1 = 0;
-  let r2 = SIZE - 1;
-  const thres = 0.2;
-  for (let i = 0; i < SIZE / 2; i++) {
-    if (Math.abs(buffer[i]) < thres) {
-      r1 = i;
-      break;
+  // Skip the peak at lag zero, then collect the remaining peaks
+  let start = 1;
+  while (start < maxLag && correlation[start] > 0) start++;
+
+  const peaks = [];
+  let best = 0;
+  for (let lag = start + 1; lag < maxLag - 1; lag++) {
+    const value = correlation[lag];
+    if (value > 0 && value > correlation[lag - 1] && value >= correlation[lag + 1]) {
+      peaks.push(lag);
+      best = Math.max(best, value);
     }
   }
-  for (let i = SIZE / 2; i < SIZE; i++) {
-    if (Math.abs(buffer[i]) < thres) {
-      r2 = i;
-      break;
-    }
-  }
+  if (best < 0.5) return -1; // noise, no clear pitch
 
-  const buf = buffer.slice(r1, r2);
-  const len = buf.length;
+  // The first strong peak is the fundamental; later ones are its multiples
+  const peak = peaks.find((lag) => correlation[lag] >= best * PEAK_TOLERANCE);
+  const before = correlation[peak - 1];
+  const after = correlation[peak + 1];
+  const curvature = before + after - 2 * correlation[peak];
+  const offset = curvature ? (before - after) / (2 * curvature) : 0;
 
-  const c = new Float32Array(len);
-  for (let i = 0; i < len; i++) {
-    for (let j = 0; j < len - i; j++) {
-      c[i] = c[i] + buf[j] * buf[j + i];
-    }
-  }
-
-  let d = 0;
-  while (c[d] > c[d + 1]) d++;
-  let maxval = -1;
-  let maxpos = -1;
-  for (let i = d; i < len; i++) {
-    if (c[i] > maxval) {
-      maxval = c[i];
-      maxpos = i;
-    }
-  }
-  let T0 = maxpos;
-
-  const x1 = c[T0 - 1];
-  const x2 = c[T0];
-  const x3 = c[T0 + 1];
-  const a = (x1 + x3 - 2 * x2) / 2;
-  const b = (x3 - x1) / 2;
-  if (a) T0 = T0 - b / (2 * a);
-
-  return sampleRate / T0;
+  return sampleRate / (peak + offset);
 };

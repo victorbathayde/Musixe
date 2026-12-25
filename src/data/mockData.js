@@ -266,6 +266,8 @@ export const mockLeaderboard = [
 
 export const mockUserStats = {
   name: "Victor",
+  email: "victor@email.com",
+  favoriteInstrument: "Guitarra",
   colcheias: 5400,
   level: "Intermediário",
   activeStreak: 12,

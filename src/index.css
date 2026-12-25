@@ -141,6 +141,7 @@ button, input, select, textarea {
 
 .main-wrapper {
   flex: 1;
+  min-width: 0; /* wide content scrolls inside its own box, never the page */
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -195,7 +196,7 @@ button, input, select, textarea {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -1177,7 +1178,14 @@ button, input, select, textarea {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 1rem;
   margin-bottom: 1.5rem;
+}
+
+.lesson-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
 }
 
 /* Tabs */
@@ -1830,7 +1838,8 @@ textarea.form-control {
     padding-bottom: calc(1rem + var(--toolbar-height));
   }
 
-  .breadcrumbs {
+  .breadcrumbs,
+  .header-left .breadcrumb-current {
     display: none !important;
   }
 
@@ -1994,5 +2003,244 @@ textarea.form-control {
   .bpm-large-text {
     font-size: 1.5rem;
     min-width: 80px;
+  }
+}
+
+/* Two columns that stack on small screens. Column widths come from --cols. */
+.split-grid {
+  display: grid;
+  grid-template-columns: var(--cols, 1fr 1fr);
+  gap: 2rem;
+}
+.split-grid > *,
+.dashboard-grid > * {
+  min-width: 0;
+}
+
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 1.5rem;
+}
+
+.blog-hero {
+  min-height: 400px;
+  padding: 3rem;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  padding: 2.5rem;
+  margin-bottom: 2.5rem;
+}
+
+/* Home search results */
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-trans-white-2);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.search-result:hover {
+  border-color: var(--accent-indigo);
+}
+.search-result-type {
+  flex-shrink: 0;
+  min-width: 90px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-teal);
+}
+
+#modulo-select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Short messages above the audio bar */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--toolbar-height) + 1rem);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  z-index: 1200;
+  pointer-events: none;
+}
+.toast {
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid var(--accent-indigo);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: fadeIn 0.2s ease;
+}
+
+/* Visible focus for keyboard users */
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-indigo) !important;
+  outline-offset: 2px;
+}
+
+.journey-nav-btn:hover {
+  color: var(--text-primary);
+}
+
+@media (max-width: 1024px) {
+  .split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  /* The drawer covers the header, and the header stays reachable while scrolling */
+  .sidebar {
+    z-index: 1100;
+  }
+  .sidebar-backdrop {
+    z-index: 1050;
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+    padding: 0 1rem;
+  }
+  .header-left,
+  .header-right {
+    gap: 0.5rem;
+  }
+  .header-stats {
+    gap: 0.5rem;
+  }
+  .sidebar-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* iOS zooms the page when a focused field is smaller than 16px */
+  input:not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .course-header {
+    gap: 1.25rem;
+    padding: 1.25rem !important;
+  }
+  .course-header-banner {
+    width: 100%;
+  }
+  .course-header-title {
+    font-size: 1.6rem;
+  }
+  .syllabus-item {
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .syllabus-item-right {
+    flex-shrink: 0;
+    gap: 0.5rem;
+  }
+
+  .lesson-details-header {
+    flex-direction: column;
+  }
+  .lesson-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .lesson-actions .btn {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .lesson-main-scroll {
+    padding-right: 0;
+  }
+  .sol-messages {
+    padding: 0.75rem !important;
+  }
+  .sol-messages > div {
+    max-width: 100% !important;
+    gap: 0.5rem !important;
+  }
+
+  .profile-header {
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .profile-header > div > div {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .blog-hero {
+    min-height: 300px;
+    padding: 1.5rem;
+  }
+
+  /* Journey tabs become one scrollable row */
+  .journey-layout {
+    gap: 1.25rem;
+  }
+  .journey-layout > * {
+    min-width: 0;
+  }
+  .journey-layout > .glass-panel {
+    padding: 1.25rem !important;
+  }
+  .journey-sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+  .journey-nav-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .tuner-container,
+  .metronome-full-container {
+    padding: 1.5rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-name {
+    display: none;
+  }
+  .metronome-control {
+    gap: 0.75rem;
+  }
+  .tuner-meter {
+    width: 240px;
+    height: 120px;
+  }
+  .tuner-arc {
+    width: 240px;
+    height: 240px;
+  }
+  .tuner-needle {
+    height: 105px;
   }
 }

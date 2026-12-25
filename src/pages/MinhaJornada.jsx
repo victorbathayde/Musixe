@@ -1,14 +1,16 @@
 import React, { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Bookmark, Award, BookOpen, Sliders, CheckCircle2, Share2, CreditCard } from "lucide-react";
+import { Share2, CreditCard } from "lucide-react";
 import { AppContext } from "../context/AppContext";
 import { mockCourses } from "../data/mockData";
+import { copyText } from "../utils/clipboard";
 
 export const MinhaJornada = () => {
   const navigate = useNavigate();
   const {
     userStats,
-    setUserStats,
+    updateProfile,
+    notify,
     completedLessons,
     favorites,
     annotations
@@ -19,16 +21,22 @@ export const MinhaJornada = () => {
 
   // Form State
   const [profileName, setProfileName] = useState(userStats.name);
-  const [profileEmail, setProfileEmail] = useState("victor@email.com");
-  const [selectedInst, setSelectedInst] = useState("Guitarra");
+  const [profileEmail, setProfileEmail] = useState(userStats.email);
+  const [selectedInst, setSelectedInst] = useState(userStats.favoriteInstrument);
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    setUserStats(prev => ({
-      ...prev,
-      name: profileName
-    }));
-    alert("Configurações salvas com sucesso!");
+    updateProfile({
+      name: profileName.trim() || userStats.name,
+      email: profileEmail,
+      favoriteInstrument: selectedInst
+    });
+    notify("Preferências salvas!");
+  };
+
+  const handleCopyReferral = async () => {
+    const copied = await copyText("https://musixe.com/ref/victor5400");
+    notify(copied ? "Link copiado!" : "Não foi possível copiar. Selecione o link e copie manualmente.");
   };
 
   // Find all lessons that are favorited
@@ -66,7 +74,7 @@ export const MinhaJornada = () => {
             className={`journey-nav-btn ${activeSection === "favoritos" ? "active" : ""}`}
             onClick={() => setActiveSection("favoritos")}
           >
-            Favoritos ({favorites.length})
+            Favoritos ({favoritedLessonsList.length})
           </button>
           <button 
             className={`journey-nav-btn ${activeSection === "anotacoes" ? "active" : ""}`}
@@ -174,7 +182,7 @@ export const MinhaJornada = () => {
                   ))
                 ) : (
                   <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", fontStyle: "italic" }}>
-                    Você ainda não favoritou nenhuma aula. Salve-as clicando no ícone de marcador dentro de qualquer aula.
+                    Você ainda não favoritou nenhuma aula. Salve-as clicando em "Favoritar Aula" dentro de qualquer aula.
                   </p>
                 )}
               </div>
@@ -238,13 +246,13 @@ export const MinhaJornada = () => {
                 userStats.certificates.map(cert => (
                   <div key={cert.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1.25rem", background: "var(--accent-teal-trans-10)", border: "1px solid var(--accent-teal-trans-15)", borderRadius: "12px", marginBottom: "1rem" }}>
                     <div>
-                      <p style={{ fontWeight: "700", fontSize: "1rem", color: "#fff" }}>{cert.courseTitle}</p>
+                      <p style={{ fontWeight: "700", fontSize: "1rem", color: "var(--text-primary)" }}>{cert.courseTitle}</p>
                       <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Emitido em {cert.date} • Carga horária: {cert.duration}</span>
                     </div>
                     <button 
                       className="btn btn-secondary"
                       style={{ fontSize: "0.8rem", borderColor: "var(--accent-teal)", color: "var(--accent-teal)" }}
-                      onClick={() => alert("Fazendo download fictício do PDF do certificado!")}
+                      onClick={() => notify("Demonstração: o download do certificado não está disponível.")}
                     >
                       Baixar PDF
                     </button>
@@ -273,7 +281,7 @@ export const MinhaJornada = () => {
                   >
                     <span style={{ fontSize: "2.5rem", display: "block", marginBottom: "0.5rem" }}>{ach.icon}</span>
                     <div>
-                      <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "#fff" }}>{ach.title}</h4>
+                      <h4 style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-primary)" }}>{ach.title}</h4>
                       <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>{ach.desc}</p>
                     </div>
                   </div>
@@ -302,10 +310,7 @@ export const MinhaJornada = () => {
                   <button 
                     className="btn btn-primary" 
                     style={{ padding: "0.3rem 0.8rem", fontSize: "0.75rem" }}
-                    onClick={() => {
-                      navigator.clipboard.writeText("https://musixe.com/ref/victor5400");
-                      alert("Link copiado para a área de transferência!");
-                    }}
+                    onClick={handleCopyReferral}
                   >
                     Copiar
                   </button>
@@ -323,7 +328,7 @@ export const MinhaJornada = () => {
               <div className="glass-panel" style={{ padding: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", borderLeft: "4px solid var(--accent-indigo)", background: "var(--accent-indigo-trans-2)" }}>
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--accent-indigo)", fontWeight: "bold", textTransform: "uppercase" }}>Plano Atual</span>
-                  <h3 style={{ fontSize: "1.3rem", fontWeight: "800", color: "#fff", marginTop: "0.25rem" }}>Musixe Pro (Anual)</h3>
+                  <h3 style={{ fontSize: "1.3rem", fontWeight: "800", color: "var(--text-primary)", marginTop: "0.25rem" }}>Musixe Pro (Anual)</h3>
                   <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.5rem" }}>
                     Próxima renovação em 14 de Novembro de 2026 via Cartão de Crédito
                   </p>
