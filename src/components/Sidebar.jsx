@@ -6,7 +6,8 @@ import {
   BookOpen,
   Compass,
   Sliders,
-  User,
+  GraduationCap,
+  Route,
   Info,
   HelpCircle,
   Phone,
@@ -102,7 +103,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse }) => {
             className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}
             title="Professores"
           >
-            <User className="sidebar-item-icon" />
+            <GraduationCap className="sidebar-item-icon" />
             <span className="sidebar-item-text">Professores</span>
           </NavLink>
           <NavLink
@@ -144,7 +145,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse }) => {
             className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}
             title="Sua Jornada"
           >
-            <User className="sidebar-item-icon" />
+            <Route className="sidebar-item-icon" />
             <span className="sidebar-item-text">Meu Espaço</span>
           </NavLink>
         </div>
