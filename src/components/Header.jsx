@@ -3,6 +3,9 @@ import { useLocation, Link, useNavigate } from "react-router-dom";
 import { Menu, Flame, Music, Moon, Type, LogOut, User } from "lucide-react";
 import { AppContext } from "../context/AppContext";
 
+// Trechos de endereço que agrupam páginas, mas não têm página própria
+const SECTIONS_WITHOUT_PAGE = ["/explorar", "/institucional", "/curso", "/aula", "/professor"];
+
 export const Header = ({ toggleSidebar }) => {
   const { userStats, toggleTheme, notify } = useContext(AppContext);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -52,6 +55,8 @@ export const Header = ({ toggleSidebar }) => {
               <span style={{ margin: "0 0.5rem", color: "var(--text-muted)" }}>/</span>
               {isLast ? (
                 <span className="breadcrumb-current" style={{ color: "var(--text-primary)" }}>{displayValue}</span>
+              ) : SECTIONS_WITHOUT_PAGE.includes(to) ? (
+                <span>{displayValue}</span>
               ) : (
                 <Link to={to} style={{ color: "var(--accent-indigo)", textDecoration: "none" }}>{displayValue}</Link>
               )}
