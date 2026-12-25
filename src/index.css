@@ -2290,3 +2290,502 @@ textarea.form-control {
   position: absolute;
   inset: -4px -20px;
 }
+
+/* Tuner: instrument picker and guided mode */
+.tuner-back {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  margin-bottom: 0.25rem;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tuner-title {
+  font-size: 1.75rem;
+  margin-bottom: 1rem;
+}
+
+.instrument-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 2px 2px 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.instrument-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.instrument-chip {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.instrument-chip.active {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-trans-15);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.tuner-grid > * {
+  min-width: 0;
+}
+
+.tuner-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.5rem;
+}
+
+.tuning-trigger,
+.tuning-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tuning-trigger {
+  width: 100%;
+  max-width: 360px;
+  min-height: 56px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.tuning-trigger strong,
+.tuning-option strong,
+.tuning-trigger small,
+.tuning-option small {
+  display: block;
+}
+
+.tuning-trigger small,
+.tuning-option small {
+  color: var(--text-secondary);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.tuner-main .tuner-note-display {
+  min-height: 0;
+  margin-top: 0.75rem;
+  font-size: 4rem;
+}
+
+.tuner-main .tuner-meter {
+  width: 240px;
+  height: 120px;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.tuner-main .tuner-arc {
+  width: 240px;
+  height: 240px;
+}
+
+.tuner-main .tuner-needle {
+  height: 105px;
+}
+
+.tuner-needle.in-tune {
+  background: var(--accent-teal);
+  box-shadow: 0 0 12px var(--accent-teal);
+}
+
+.tuner-needle.idle {
+  background: var(--text-muted);
+  box-shadow: none;
+}
+
+/* Fixed height, so the page does not jump while the player follows the needle */
+.tuner-instruction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 4.75rem;
+  max-width: 360px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.tuner-instruction strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-primary);
+  font-size: 1.35rem;
+}
+
+.tuner-instruction.ok strong {
+  color: var(--accent-teal);
+}
+
+.tuner-instruction.up strong,
+.tuner-instruction.down strong {
+  color: var(--accent-rose);
+}
+
+.tuner-instruction.warn strong {
+  color: var(--accent-indigo);
+}
+
+.tuner-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 360px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.tuner-reading {
+  font-variant-numeric: tabular-nums;
+}
+
+.tuner-progress,
+.tuner-hint {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.string-map {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 0.75rem;
+}
+
+.string-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 60px;
+}
+
+.string-number {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.string-lines {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+}
+
+.string-line {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+
+.string-line.tuned {
+  background: var(--accent-teal);
+}
+
+.string-line.active {
+  background: var(--accent-indigo);
+}
+
+.string-btn {
+  position: relative;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.string-btn sub {
+  color: var(--text-secondary);
+  font-size: 0.65em;
+  font-weight: 500;
+}
+
+.string-btn.tuned {
+  border-color: var(--accent-teal);
+  background: var(--accent-teal-trans-15);
+}
+
+.string-btn.active {
+  border-color: var(--accent-indigo);
+  box-shadow: 0 0 0 1px var(--accent-indigo);
+}
+
+.string-btn svg {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--accent-teal);
+}
+
+.tuner-actions,
+.tuner-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.tuner-actions .btn,
+.tuner-complete-actions .btn {
+  min-height: 46px;
+}
+
+.tuner-actions .btn,
+.tuner-start {
+  gap: 0.5rem;
+}
+
+.tuner-start {
+  min-height: 52px;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.tuner-actions .btn:disabled,
+.tuner-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tuner-error {
+  max-width: 320px;
+  margin-bottom: 0.75rem;
+  color: var(--accent-rose);
+  font-size: 0.85rem;
+}
+
+.tuner-options {
+  padding: 1.25rem 1.5rem;
+}
+
+.tuner-options h2 {
+  font-size: 1.1rem;
+}
+
+.tuner-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+}
+
+.tuner-option + .tuner-option {
+  border-top: 1px solid var(--border-color);
+}
+
+.tuner-option strong,
+.tuner-option small {
+  display: block;
+}
+
+.tuner-option small {
+  color: var(--text-secondary);
+}
+
+.tuner-option input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent-indigo);
+}
+
+.a4-stepper {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuner-icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tuner-icon-btn.active {
+  color: var(--accent-indigo);
+}
+
+.tuning-dialog {
+  width: min(440px, calc(100vw - 2rem));
+  max-height: 80dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.tuning-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.tuning-dialog-content {
+  padding: 1rem;
+}
+
+.tuning-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tuning-dialog-header h2 {
+  font-size: 1.1rem;
+}
+
+.tuning-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tuning-list li {
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.tuning-list li.selected {
+  border-color: var(--accent-indigo);
+  background: var(--accent-indigo-trans-10);
+}
+
+.tuning-option {
+  flex: 1;
+  min-height: 58px;
+  padding: 0.5rem 0.75rem;
+}
+
+.tuning-option svg {
+  color: var(--accent-indigo);
+}
+
+/* On phones the strings and the microphone button must fit without scrolling */
+@media (max-width: 600px) {
+  .tuner-title {
+    margin-bottom: 0.5rem;
+    font-size: 1.35rem;
+  }
+
+  .instrument-chips {
+    margin-bottom: 0.5rem;
+  }
+
+  .tuner-main {
+    padding: 0.75rem;
+  }
+
+  .tuning-trigger {
+    min-height: 48px;
+    padding: 0.25rem 1rem;
+  }
+
+  .tuner-main .tuner-note-display {
+    margin-top: 0.5rem;
+    font-size: 2.75rem;
+  }
+
+  .tuner-instruction {
+    min-height: 4.25rem;
+  }
+
+  .tuner-main .tuner-meter {
+    width: 180px;
+    height: 90px;
+    margin: 0 0 0.25rem;
+  }
+
+  .tuner-main .tuner-arc {
+    width: 180px;
+    height: 180px;
+  }
+
+  .tuner-main .tuner-needle {
+    height: 78px;
+  }
+
+  .tuner-progress,
+  .tuner-hint {
+    margin-top: 0.5rem;
+  }
+
+  .string-map {
+    margin-top: 0.25rem;
+  }
+
+  .string-lines {
+    height: 20px;
+  }
+
+  .tuner-actions {
+    margin-top: 0.75rem;
+  }
+
+  .tuner-actions .btn {
+    padding: 0 1rem;
+  }
+
+  .tuning-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .tuning-dialog-content {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}

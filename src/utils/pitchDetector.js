@@ -1,4 +1,4 @@
-const MIN_PITCH_HZ = 30; // abaixo do Si grave de um baixo de 5 cordas
+const MIN_PITCH_HZ = 24; // o Si grave do baixo (30,9 Hz), mesmo frouxo
 const MAX_PITCH_HZ = 1400;
 const MIN_LEVEL = 0.001;
 const MIN_CLARITY = 0.8; // 1 = som perfeitamente periódico
