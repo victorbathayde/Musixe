@@ -1,6 +1,4 @@
-import React from "react";
 import { Link } from "react-router-dom";
-import { Activity, Disc, Layers, Sliders } from "lucide-react";
 
 export const FerramentasList = () => {
   const tools = [
@@ -15,7 +13,7 @@ export const FerramentasList = () => {
     {
       id: "metronomo",
       title: "Metrônomo Profissional",
-      desc: "Treine seu tempo rítmico de forma precisa com assinaturas de tempo ajustáveis, tap tempo dinâmico e osciladores Web Audio estáveis.",
+      desc: "Treine seu tempo rítmico de forma precisa com compassos de 2 a 6 tempos, tap tempo dinâmico e osciladores Web Audio estáveis.",
       icon: "⏱️",
       link: "/ferramentas/metronomo",
       color: "var(--accent-indigo)"
@@ -31,7 +29,7 @@ export const FerramentasList = () => {
     {
       id: "acordes",
       title: "Criador de Acordes",
-      desc: "Monte formas de acordes diretamente em um braço de guitarra virtual. Descubra notas, intervalos e ouça o dedilhado simulado com som polifônico.",
+      desc: "Monte formas de acordes diretamente em um braço de guitarra virtual. Descubra as notas e ouça o dedilhado simulado com som polifônico.",
       icon: "🎸",
       link: "/ferramentas/acordes",
       color: "var(--accent-violet)"
@@ -47,7 +45,7 @@ export const FerramentasList = () => {
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "2rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: "2rem" }}>
         {tools.map(tool => (
           <Link 
             key={tool.id} 
@@ -67,7 +65,7 @@ export const FerramentasList = () => {
             }}
             onMouseLeave={e => {
               e.currentTarget.style.transform = "none";
-              e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.08)";
+              e.currentTarget.style.borderColor = "";
             }}
           >
             <span style={{ fontSize: "2.5rem", marginBottom: "1rem", filter: `drop-shadow(0 0 10px ${tool.color})` }}>

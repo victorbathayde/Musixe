@@ -45,6 +45,7 @@ export const AppProvider = ({ children }) => {
 
   const [activeMetronomeBpm, setActiveMetronomeBpm] = useState(120);
   const [isMetronomePlaying, setIsMetronomePlaying] = useState(false);
+  const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [rhythmMode, setRhythmMode] = useState("classical"); // "classical" or "sequencer"
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("musixe_theme") || "dark";
@@ -177,6 +178,8 @@ export const AppProvider = ({ children }) => {
       setActiveMetronomeBpm,
       isMetronomePlaying,
       setIsMetronomePlaying,
+      beatsPerBar,
+      setBeatsPerBar,
       rhythmMode,
       setRhythmMode,
       toast,

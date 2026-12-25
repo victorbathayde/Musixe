@@ -1,7 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import { Mic, MicOff, Volume2, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { startMicInput, stopMicInput, detectPitch, playNote } from "../../utils/audioEngine";
+import { AppContext } from "../../context/AppContext";
+import { startMicInput, stopMicInput, playNote } from "../../utils/audioEngine";
+import { detectPitch } from "../../utils/pitchDetector";
+import { createPitchSmoother } from "../../utils/pitchSmoother";
+
+const IN_TUNE_CENTS = 3;
+const SILENCE_AFTER_MS = 1500;
 
 // Notes dictionary for chromatic mapping
 const noteStrings = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -11,14 +17,17 @@ const getNoteFromFrequency = (freq) => {
   const roundedNoteNum = Math.round(noteNum) + 69;
   const noteName = noteStrings[roundedNoteNum % 12];
   const centsDev = Math.round((noteNum - Math.round(noteNum)) * 100);
-  return { noteName, centsDev };
+  const octave = Math.floor(roundedNoteNum / 12) - 1;
+  return { noteName, octave, centsDev };
 };
 
 export const Afinador = () => {
   const navigate = useNavigate();
+  const { setIsMetronomePlaying } = useContext(AppContext);
   const [isListening, setIsListening] = useState(false);
   const [frequency, setFrequency] = useState(0);
   const [noteName, setNoteName] = useState("-");
+  const [octave, setOctave] = useState(null);
   const [cents, setCents] = useState(0);
   const [inTune, setInTune] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -27,6 +36,8 @@ export const Afinador = () => {
   const analyserRef = useRef(null);
   const dataArrayRef = useRef(null);
   const lastReadingRef = useRef(0);
+  const lastPitchRef = useRef(0);
+  const [smoother] = useState(createPitchSmoother);
 
   // Standard Guitar Tuning references: E2, A2, D3, G3, B3, E4
   const standardStrings = [
@@ -46,13 +57,18 @@ export const Afinador = () => {
       // Start
       try {
         setErrorMsg("");
+        setIsMetronomePlaying(false); // o clique atrapalharia a leitura
         const analyser = await startMicInput();
         if (!analyser) return;
         analyserRef.current = analyser;
         setIsListening(true);
       } catch (err) {
         console.error(err);
-        setErrorMsg("Não foi possível acessar o microfone. Verifique suas permissões de navegador.");
+        setErrorMsg(
+          err.name === "NotFoundError"
+            ? "Nenhum microfone foi encontrado neste dispositivo."
+            : "Não foi possível acessar o microfone. Verifique suas permissões de navegador."
+        );
       }
     }
   };
@@ -64,7 +80,13 @@ export const Afinador = () => {
     }
     analyserRef.current = null;
     setIsListening(false);
+    clearReading();
+  };
+
+  const clearReading = () => {
+    smoother.reset();
     setNoteName("-");
+    setOctave(null);
     setCents(0);
     setFrequency(0);
     setInTune(false);
@@ -94,21 +116,29 @@ export const Afinador = () => {
       const sampleRate = analyserRef.current.context.sampleRate;
       const pitchFreq = detectPitch(dataArrayRef.current, sampleRate);
 
-      if (pitchFreq !== -1 && pitchFreq > 50 && pitchFreq < 1000) {
-        setFrequency(Math.round(pitchFreq * 100) / 100);
-        const { noteName, centsDev } = getNoteFromFrequency(pitchFreq);
+      if (pitchFreq !== -1) {
+        lastPitchRef.current = now;
+        const stableFreq = smoother.add(pitchFreq);
+        const { noteName, octave, centsDev } = getNoteFromFrequency(stableFreq);
+        setFrequency(stableFreq);
         setNoteName(noteName);
+        setOctave(octave);
         setCents(centsDev);
-
-        // In tune if within -5 to 5 cents
-        const isOk = Math.abs(centsDev) <= 5;
-        setInTune(isOk);
+        setInTune(Math.abs(centsDev) <= IN_TUNE_CENTS);
+      } else if (lastPitchRef.current && now - lastPitchRef.current > SILENCE_AFTER_MS) {
+        lastPitchRef.current = 0;
+        smoother.reset();
+        setNoteName("-");
+        setOctave(null);
+        setCents(0);
+        setFrequency(0);
+        setInTune(false);
       }
     };
 
     requestRef.current = requestAnimationFrame(updatePitch);
     return () => cancelAnimationFrame(requestRef.current);
-  }, [isListening]);
+  }, [isListening, smoother]);
 
   // Clean up on page exit
   useEffect(() => {
@@ -153,10 +183,11 @@ export const Afinador = () => {
           {/* Note display */}
           <div className="tuner-note-display">
             {noteName}
+            {octave !== null && <sub className="tuner-octave">{octave}</sub>}
           </div>
 
           <div className={`tuner-cents-display ${inTune ? "in-tune" : ""}`}>
-            {frequency > 0 ? `${frequency} Hz` : "Silêncio"}
+            {frequency > 0 ? `${frequency.toFixed(1)} Hz` : isListening ? "Toque uma corda" : "Microfone desligado"}
             {frequency > 0 && ` (${cents > 0 ? `+${cents}` : cents} cents)`}
           </div>
 
@@ -244,6 +275,7 @@ export const Afinador = () => {
                   className="btn btn-secondary"
                   style={{ width: "32px", height: "32px", borderRadius: "50%", padding: 0 }}
                   title="Tocar Tom"
+                  aria-label={`Tocar ${string.note}, ${string.label}`}
                 >
                   <Volume2 size={14} />
                 </button>

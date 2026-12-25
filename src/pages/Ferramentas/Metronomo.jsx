@@ -1,11 +1,12 @@
-import React, { useContext, useState, useEffect, useRef } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import { Play, Pause, ArrowLeft, Plus, Minus, Trash } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { AppContext } from "../../context/AppContext";
 import {
   subscribeToBeats,
   subscribeToSteps,
-  updateSequencerGrid
+  updateSequencerGrid,
+  unlockAudio
 } from "../../utils/audioEngine";
 import { createTapTempo } from "../../utils/tapTempo";
 
@@ -16,6 +17,8 @@ export const Metronomo = () => {
     setActiveMetronomeBpm,
     isMetronomePlaying,
     setIsMetronomePlaying,
+    beatsPerBar,
+    setBeatsPerBar,
     rhythmMode: mode,
     setRhythmMode: setMode
   } = useContext(AppContext);
@@ -106,6 +109,7 @@ export const Metronomo = () => {
   }, [grid]);
 
   const togglePlayback = () => {
+    if (!isMetronomePlaying) unlockAudio();
     setIsMetronomePlaying(!isMetronomePlaying);
   };
 
@@ -206,7 +210,7 @@ export const Metronomo = () => {
 
           {/* Beats flashing row */}
           <div className="metronome-beat-indicator-container" style={{ marginBottom: "2rem" }}>
-            {[0, 1, 2, 3].map((bIndex) => {
+            {Array.from({ length: beatsPerBar }, (_, bIndex) => {
               const isActive = activeBeat === bIndex;
               const isAccented = bIndex === 0;
               return (
@@ -220,6 +224,22 @@ export const Metronomo = () => {
                 />
               );
             })}
+          </div>
+
+          <div className="beats-selector" role="group" aria-label="Tempos por compasso">
+            <span>Tempos por compasso</span>
+            <div>
+              {[2, 3, 4, 5, 6].map((beats) => (
+                <button
+                  key={beats}
+                  className={`btn ${beats === beatsPerBar ? "btn-primary" : "btn-secondary"}`}
+                  onClick={() => setBeatsPerBar(beats)}
+                  aria-pressed={beats === beatsPerBar}
+                >
+                  {beats}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* BPM slider */}
@@ -301,7 +321,7 @@ export const Metronomo = () => {
             </div>
 
             {/* Presets */}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
               <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", fontWeight: "600" }}>Presets:</span>
               {Object.keys(presets).map((key) => (
                 <button 
@@ -319,8 +339,8 @@ export const Metronomo = () => {
           {/* 16-Step Grid Sequencer Panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", overflowX: "auto" }}>
             {/* Headers row (step counts) */}
-            <div style={{ display: "grid", gridTemplateColumns: "120px repeat(16, 1fr)", gap: "4px", minWidth: "600px", alignItems: "center" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: "bold" }}>Instrumento</span>
+            <div style={{ display: "grid", gridTemplateColumns: "120px repeat(16, 1fr)", gap: "4px", minWidth: "720px", alignItems: "center" }}>
+              <span className="sequencer-label" style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: "bold" }}>Instrumento</span>
               {Array(16).fill(0).map((_, idx) => {
                 const isStepActive = activeStep === idx;
                 const isQuarterNote = idx % 4 === 0;
@@ -357,22 +377,27 @@ export const Metronomo = () => {
                   display: "grid", 
                   gridTemplateColumns: "120px repeat(16, 1fr)", 
                   gap: "4px", 
-                  minWidth: "600px", 
+                  minWidth: "720px", 
                   alignItems: "center" 
                 }}
               >
-                <span style={{ fontSize: "0.8rem", fontWeight: "600" }}>{inst.label}</span>
+                <span className="sequencer-label" style={{ fontSize: "0.8rem", fontWeight: "600" }}>{inst.label}</span>
                 
                 {grid[inst.id].map((cellActive, idx) => {
                   const isCurrent = activeStep === idx;
                   const isQuarter = idx % 4 === 0;
                   
                   return (
-                    <div 
+                    <button 
+                      type="button"
                       key={idx}
+                      aria-pressed={cellActive}
+                      aria-label={`${inst.label}, passo ${idx + 1}`}
                       onClick={() => toggleGridCell(inst.id, idx)}
                       style={{ 
                         aspectRatio: "1/1",
+                        padding: 0,
+                        minWidth: 0,
                         borderRadius: "6px",
                         cursor: "pointer",
                         border: isCurrent 
@@ -396,7 +421,7 @@ export const Metronomo = () => {
             ))}
           </div>
 
-          <div style={{ marginTop: "1.5rem", borderTop: "1px solid var(--border-color)", paddingTop: "1rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ marginTop: "1.5rem", borderTop: "1px solid var(--border-color)", paddingTop: "1rem", display: "flex", flexWrap: "wrap", gap: "0.75rem", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
               Dica: O grid lê da esquerda para a direita em semicolcheias (16 passos = 1 compasso 4/4).
             </span>

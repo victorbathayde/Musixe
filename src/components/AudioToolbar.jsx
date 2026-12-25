@@ -6,6 +6,9 @@ import {
   startMetronome,
   stopMetronome,
   updateMetronomeBpm,
+  updateBeatsPerBar,
+  unlockAudio,
+  isAudioRunning,
   startSequencer,
   stopSequencer,
   updateSequencerBpm,
@@ -19,7 +22,9 @@ export const AudioToolbar = () => {
     setActiveMetronomeBpm,
     isMetronomePlaying,
     setIsMetronomePlaying,
-    rhythmMode
+    beatsPerBar,
+    rhythmMode,
+    notify
   } = useContext(AppContext);
 
   const [activeBeat, setActiveBeat] = useState(-1);
@@ -31,6 +36,10 @@ export const AudioToolbar = () => {
     updateMetronomeBpm(activeMetronomeBpm);
     updateSequencerBpm(activeMetronomeBpm);
   }, [activeMetronomeBpm]);
+
+  useEffect(() => {
+    updateBeatsPerBar(beatsPerBar);
+  }, [beatsPerBar]);
 
   // This component is always mounted, so it is the only one that starts and stops audio
   useEffect(() => {
@@ -48,6 +57,15 @@ export const AudioToolbar = () => {
     };
   }, [isMetronomePlaying, rhythmMode]);
 
+  // Se o navegador segurar o som, o usuário precisa saber o que fazer
+  useEffect(() => {
+    if (!isMetronomePlaying) return;
+    const timer = setTimeout(() => {
+      if (!isAudioRunning()) notify("O navegador bloqueou o som. Toque na tela para liberar.");
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [isMetronomePlaying, notify]);
+
   // Flash on each beat
   useEffect(() => {
     let flashTimer;
@@ -63,6 +81,7 @@ export const AudioToolbar = () => {
   }, []);
 
   const togglePlayback = () => {
+    if (!isMetronomePlaying) unlockAudio();
     setIsMetronomePlaying(!isMetronomePlaying);
   };
 

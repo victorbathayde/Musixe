@@ -2,23 +2,54 @@
 
 let audioCtx = null;
 
+let isMicActive = false;
+
+// No iPhone, "playback" toca mesmo com a chave no silencioso. O microfone exige "play-and-record".
+function setAudioSession(type) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = type;
+  } catch (error) {
+    console.warn("Sessão de áudio não ajustada:", error);
+  }
+}
+
+function resumeContext() {
+  // Além de "suspended", o iOS usa "interrupted" após ligação, bloqueio de tela ou troca de app
+  if (audioCtx && audioCtx.state !== "running" && audioCtx.state !== "closed") {
+    audioCtx.resume().catch(() => {}); // sem toque do usuário o navegador recusa; o próximo toque tenta de novo
+  }
+}
+
 function getAudioContext() {
+  if (!isMicActive) setAudioSession("playback");
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    document.addEventListener("click", resumeContext, true);
+    document.addEventListener("touchend", resumeContext, true); // no iOS, tocar em área vazia não gera click
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) resumeContext();
+    });
   }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+  resumeContext();
   return audioCtx;
 }
+
+// Celulares só liberam o som dentro do próprio toque: chame direto no onClick.
+export const unlockAudio = () => {
+  getAudioContext();
+};
+
+export const isAudioRunning = () => audioCtx?.state === "running";
 
 // 1. METRONOME SCHEDULER
 let nextNoteTime = 0.0;
 let timerID = null;
 const lookahead = 25.0; // ms
 const scheduleAheadTime = 0.1; // seconds
+const startDelay = 0.05; // seconds
 let currentBeat = 0;
 let bpmSetting = 120;
+let beatsPerBar = 4;
 
 // As telas se inscrevem para acompanhar o áudio; só a AudioToolbar inicia e para o som.
 const beatListeners = new Set();
@@ -37,10 +68,18 @@ export const subscribeToSteps = subscribe(stepListeners);
 export const startMetronome = () => {
   stopMetronome();
   const ctx = getAudioContext();
-  nextNoteTime = ctx.currentTime;
+  nextNoteTime = ctx.currentTime + startDelay;
   currentBeat = 0;
 
   function scheduler() {
+    // Áudio ainda bloqueado, ou timers atrasados em segundo plano: retoma daqui, sem rajada de cliques
+    if (ctx.state !== "running" || nextNoteTime < ctx.currentTime) {
+      nextNoteTime = ctx.currentTime + startDelay;
+    }
+    if (ctx.state !== "running") {
+      timerID = setTimeout(scheduler, lookahead);
+      return;
+    }
     while (nextNoteTime < ctx.currentTime + scheduleAheadTime) {
       scheduleNote(currentBeat, nextNoteTime);
       
@@ -53,7 +92,7 @@ export const startMetronome = () => {
       }, Math.max(0, (nextNoteTime - ctx.currentTime) * 1000));
 
       nextNoteTime += secondsPerBeat;
-      currentBeat = (currentBeat + 1) % 4; // 4/4 time
+      currentBeat = (currentBeat + 1) % beatsPerBar;
     }
     timerID = setTimeout(scheduler, lookahead);
   }
@@ -62,9 +101,9 @@ export const startMetronome = () => {
     const osc = ctx.createOscillator();
     const envelope = ctx.createGain();
 
-    osc.type = "sine";
-    // First beat is higher pitch
-    osc.frequency.value = beat === 0 ? 1000 : 600;
+    // Alto-falantes de celular quase não reproduzem graves, por isso o clique é agudo
+    osc.type = "triangle";
+    osc.frequency.value = beat === 0 ? 1760 : 1175;
 
     envelope.gain.setValueAtTime(1, time);
     envelope.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
@@ -90,6 +129,11 @@ export const updateMetronomeBpm = (bpm) => {
   bpmSetting = bpm;
 };
 
+export const updateBeatsPerBar = (beats) => {
+  beatsPerBar = beats;
+  if (currentBeat >= beats) currentBeat = 0;
+};
+
 // 1.5 DRUM SEQUENCER SCHEDULER
 let seqTimerID = null;
 let seqNextNoteTime = 0.0;
@@ -102,8 +146,9 @@ function playKick(ctx, time) {
   const gain = ctx.createGain();
   osc.connect(gain);
   gain.connect(ctx.destination);
-  osc.frequency.setValueAtTime(120, time);
-  osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.15);
+  osc.type = "triangle"; // os harmônicos deixam o bumbo audível no celular
+  osc.frequency.setValueAtTime(180, time);
+  osc.frequency.exponentialRampToValueAtTime(45, time + 0.15);
   gain.gain.setValueAtTime(0.8, time);
   gain.gain.exponentialRampToValueAtTime(0.01, time + 0.15);
   osc.start(time);
@@ -176,10 +221,17 @@ function playCowbell(ctx, time) {
 export const startSequencer = () => {
   stopSequencer();
   const ctx = getAudioContext();
-  seqNextNoteTime = ctx.currentTime;
+  seqNextNoteTime = ctx.currentTime + startDelay;
   seqCurrentStep = 0;
 
   function scheduler() {
+    if (ctx.state !== "running" || seqNextNoteTime < ctx.currentTime) {
+      seqNextNoteTime = ctx.currentTime + startDelay;
+    }
+    if (ctx.state !== "running") {
+      seqTimerID = setTimeout(scheduler, lookahead);
+      return;
+    }
     while (seqNextNoteTime < ctx.currentTime + scheduleAheadTime) {
       const step = seqCurrentStep;
       if (seqGrid.kick && seqGrid.kick[step]) playKick(ctx, seqNextNoteTime);
@@ -244,6 +296,8 @@ export const playChord = (frequencies, duration = 1.5, type = "triangle") => {
   try {
     const ctx = getAudioContext();
     const now = ctx.currentTime;
+    // Divide o volume entre as cordas para o acorde não distorcer
+    const peak = Math.min(0.2, 0.9 / frequencies.length);
     
     // Play with a slight strum delay (arpeggiated look/feel)
     frequencies.forEach((freq, index) => {
@@ -257,7 +311,8 @@ export const playChord = (frequencies, duration = 1.5, type = "triangle") => {
       const noteOn = now + index * 0.04; // 40ms strum delay
 
       gainNode.gain.setValueAtTime(0, now);
-      gainNode.gain.setValueAtTime(0.2, noteOn);
+      gainNode.gain.setValueAtTime(0, noteOn);
+      gainNode.gain.linearRampToValueAtTime(peak, noteOn + 0.005);
       gainNode.gain.exponentialRampToValueAtTime(0.001, noteOn + duration);
 
       osc.connect(gainNode);
@@ -277,20 +332,35 @@ let micStream = null;
 let source = null;
 let micRequestId = 0;
 
+// Os filtros de voz do celular tratam uma nota sustentada como ruído e a distorcem
+const MIC_CONSTRAINTS = {
+  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  video: false
+};
+
 // Retorna null se o afinador for fechado enquanto a permissão está pendente.
 export const startMicInput = async () => {
   stopMicInput();
   const requestId = micRequestId;
+  isMicActive = true;
+  setAudioSession("play-and-record");
   const ctx = getAudioContext();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+  } catch (error) {
+    if (requestId === micRequestId) stopMicInput();
+    throw error;
+  }
   if (requestId !== micRequestId) {
     stream.getTracks().forEach(track => track.stop());
     return null;
   }
+  resumeContext(); // o pedido de permissão pode ter suspendido o áudio
   micStream = stream;
   source = ctx.createMediaStreamSource(micStream);
   analyser = ctx.createAnalyser();
-  analyser.fftSize = 2048;
+  analyser.fftSize = 8192; // ~170 ms: vários ciclos até das cordas graves do baixo
   source.connect(analyser);
   return analyser;
 };
@@ -306,50 +376,8 @@ export const stopMicInput = () => {
     source = null;
   }
   analyser = null;
-};
-
-const MIN_PITCH_HZ = 60;
-const PEAK_TOLERANCE = 0.9;
-
-// Normalized autocorrelation: accurate even with quiet signals. Returns -1 when no pitch is found.
-export const detectPitch = (buffer, sampleRate) => {
-  const maxLag = Math.min(Math.ceil(sampleRate / MIN_PITCH_HZ), Math.floor(buffer.length / 2));
-  const windowSize = buffer.length - maxLag;
-
-  let energy = 0;
-  for (let i = 0; i < windowSize; i++) energy += buffer[i] * buffer[i];
-  if (Math.sqrt(energy / windowSize) < 0.01) return -1; // too quiet
-
-  const correlation = new Float32Array(maxLag);
-  let laggedEnergy = energy;
-  for (let lag = 0; lag < maxLag; lag++) {
-    let sum = 0;
-    for (let i = 0; i < windowSize; i++) sum += buffer[i] * buffer[i + lag];
-    correlation[lag] = (2 * sum) / (energy + laggedEnergy);
-    laggedEnergy += buffer[lag + windowSize] ** 2 - buffer[lag] ** 2;
+  if (isMicActive) {
+    isMicActive = false;
+    setAudioSession("playback"); // sem isto o iPhone mantém o som baixo, no modo de chamada
   }
-
-  // Skip the peak at lag zero, then collect the remaining peaks
-  let start = 1;
-  while (start < maxLag && correlation[start] > 0) start++;
-
-  const peaks = [];
-  let best = 0;
-  for (let lag = start + 1; lag < maxLag - 1; lag++) {
-    const value = correlation[lag];
-    if (value > 0 && value > correlation[lag - 1] && value >= correlation[lag + 1]) {
-      peaks.push(lag);
-      best = Math.max(best, value);
-    }
-  }
-  if (best < 0.5) return -1; // noise, no clear pitch
-
-  // The first strong peak is the fundamental; later ones are its multiples
-  const peak = peaks.find((lag) => correlation[lag] >= best * PEAK_TOLERANCE);
-  const before = correlation[peak - 1];
-  const after = correlation[peak + 1];
-  const curvature = before + after - 2 * correlation[peak];
-  const offset = curvature ? (before - after) / (2 * curvature) : 0;
-
-  return sampleRate / (peak + offset);
 };

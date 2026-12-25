@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ArrowLeft, Play, Trash2, HelpCircle } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Play, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { playChord } from "../../utils/audioEngine";
 
@@ -81,10 +81,11 @@ export const CriadorAcordes = () => {
     setSelectedFrets([-1, -1, -1, -1, -1, -1]);
   };
 
-  // Compile active notes list
+  // Compile active notes list, from the lowest string to the highest
   const activeNotes = selectedFrets
     .map((fret, idx) => fret !== -1 ? getNoteNameFromFret(idx, fret) : null)
-    .filter(Boolean);
+    .filter(Boolean)
+    .reverse();
 
   const uniqueNotes = [...new Set(activeNotes)];
 
@@ -165,7 +166,7 @@ export const CriadorAcordes = () => {
               return (
                 <div key={sIdx} className="string-row">
                   {/* String metal wire thickness representation */}
-                  <div className="string-wire" style={{ height: `${6 - sIdx}px` }} />
+                  <div className="string-wire" style={{ height: `${sIdx * 0.7 + 1}px` }} />
 
                   {/* Fret triggers cells (0 to 12) */}
                   {Array.from({ length: 13 }).map((_, fIdx) => {
@@ -178,7 +179,9 @@ export const CriadorAcordes = () => {
                         className={`fret-note-trigger ${isFretted ? "active" : ""}`}
                         style={{ left: `${(fIdx * 70) + 15}px` }}
                         onClick={() => handleCellClick(sIdx, fIdx)}
-                        title={`String ${6 - sIdx}, Fret ${fIdx} (${noteName})`}
+                        title={`${sIdx + 1}ª corda, ${fIdx === 0 ? "solta" : `traste ${fIdx}`} (${noteName})`}
+                        aria-label={`${sIdx + 1}ª corda, ${fIdx === 0 ? "solta" : `traste ${fIdx}`}, nota ${noteName}`}
+                        aria-pressed={isFretted}
                       >
                         {isFretted ? noteName : ""}
                       </button>
@@ -191,7 +194,7 @@ export const CriadorAcordes = () => {
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "var(--text-muted)" }}>
-          <span>NUT (Pestana / Solta)</span>
+          <span>Pestana (corda solta)</span>
           <span>Trastes 1 a 12</span>
         </div>
       </div>

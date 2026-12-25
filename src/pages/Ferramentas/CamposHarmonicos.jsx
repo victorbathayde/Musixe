@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, Play, Music } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { playChord } from "../../utils/audioEngine";
+import { spellScale } from "../../utils/scaleSpelling";
 
 export const CamposHarmonicos = () => {
   const navigate = useNavigate();
@@ -124,31 +125,25 @@ export const CamposHarmonicos = () => {
     }
   };
 
-  const getChordDetails = (rootIndex, pattern) => {
-    const chordRootName = getNoteName(rootIndex, pattern.offset);
-    const chordRootFreq = keyBaseFrequencies[chordRootName] || 261.63;
+  const getChordDetails = (rootIndex, pattern, degreeIndex, scale) => {
+    const chordRootName = scale[degreeIndex];
+    const chordRootFreq = keyBaseFrequencies[getNoteName(rootIndex, pattern.offset)];
 
     let chordSteps = [0, 4, 7];
-    let notesOffset = [0, 4, 7];
     let suffix = "";
 
     if (pattern.quality === "m") {
       chordSteps = [0, 3, 7];
-      notesOffset = [0, 3, 7];
       suffix = "m";
     } else if (pattern.quality === "dim") {
       chordSteps = [0, 3, 6];
-      notesOffset = [0, 3, 6];
       suffix = "dim";
     }
 
     const chordName = `${chordRootName}${suffix}`;
     
-    const notesInChord = [
-      getNoteName(rootIndex, pattern.offset + notesOffset[0]),
-      getNoteName(rootIndex, pattern.offset + notesOffset[1]),
-      getNoteName(rootIndex, pattern.offset + notesOffset[2])
-    ];
+    // Tríade: a nota do grau e as duas terças seguintes da escala
+    const notesInChord = [0, 2, 4].map(step => scale[(degreeIndex + step) % 7]);
 
     const freqs = chordSteps.map(step => {
       return chordRootFreq * Math.pow(2, step / 12);
@@ -164,7 +159,8 @@ export const CamposHarmonicos = () => {
 
   const activeIndex = keyIndexMap[activeKey];
   const activePatterns = modesData[activeMode].patterns;
-  const computedChords = activePatterns.map(pat => getChordDetails(activeIndex, pat));
+  const activeScale = spellScale(activeKey, activePatterns.map(pat => pat.offset));
+  const computedChords = activePatterns.map((pat, idx) => getChordDetails(activeIndex, pat, idx, activeScale));
 
   const handlePlayChord = (frequencies) => {
     playChord(frequencies, 1.5, "triangle");
@@ -246,7 +242,7 @@ export const CamposHarmonicos = () => {
       <div>
         <h2 style={{ fontSize: "1.3rem", marginBottom: "1.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Music size={18} style={{ color: "var(--accent-teal)" }} />
-          Acordes do Modo de {activeKey} {modesData[activeMode].name}
+          Acordes do Modo de {activeScale[0]} {modesData[activeMode].name}
         </h2>
 
         <div className="chords-grid">
