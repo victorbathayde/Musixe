@@ -3,7 +3,8 @@ import { NavLink, Link } from "react-router-dom";
 import { AppContext } from "../context/AppContext";
 import {
   Home,
-  BookOpen,
+  LayoutDashboard,
+  Library,
   Compass,
   Sliders,
   GraduationCap,
@@ -74,7 +75,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse }) => {
             className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}
             title="Aprender Central"
           >
-            <BookOpen className="sidebar-item-icon" />
+            <LayoutDashboard className="sidebar-item-icon" />
             <span className="sidebar-item-text">Visão Geral</span>
           </NavLink>
           <NavLink
@@ -90,7 +91,7 @@ export const Sidebar = ({ isCollapsed, toggleCollapse }) => {
             className={({ isActive }) => `sidebar-item ${isActive ? "active" : ""}`}
             title="Catálogo Completo"
           >
-            <BookOpen className="sidebar-item-icon" />
+            <Library className="sidebar-item-icon" />
             <span className="sidebar-item-text">Catálogo</span>
           </NavLink>
         </div>
